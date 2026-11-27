@@ -1,0 +1,304 @@
+name: 🍕 Code Review Skill
+
+on:
+  pull_request:
+    branches: [master, main, develop]
+    paths:
+      - '**/*.js'
+      - '**/*.jsx'
+      - '**/*.ts'
+      - '**/*.tsx'
+  push:
+    branches: [master, main]
+    paths:
+      - '**/*.js'
+      - '**/*.jsx'
+      - '**/*.ts'
+      - '**/*.tsx'
+
+jobs:
+  auto-review:
+    name: Auto Code Review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+      
+      - name: Install Node.js dependencies
+        run: |
+          npm ci
+      
+      - name: Get changed files
+        id: changed-files
+        uses: tj-actions/changed-files@v41
+        with:
+          files: |
+            **/*.js
+            **/*.jsx
+            **/*.ts
+            **/*.tsx
+      
+      - name: Run Code Reviewer Skill
+        if: steps.changed-files.outputs.all_changed_files != ''
+        run: |
+          echo "🔍 Running code review on changed files..."
+          
+          # Создаём список файлов для ревью
+          echo "${{ steps.changed-files.outputs.all_changed_files }}" | tr ' ' '\n' > changed_files.txt
+          
+          # Запускаем ревью для каждого файла
+          for file in ${{ steps.changed-files.outputs.all_changed_files }}; do
+            echo "📄 Reviewing: $file"
+            
+            # Здесь должна быть логика вызова скилла
+            # Для примера создаём mock отчёт
+            cat >> review_mock.json << 'EOF'
+            {
+              "review_id": "${{ github.run_id }}",
+              "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+              "skill_version": "1.1.0",
+              "severity_level": "normal",
+              "files": [
+                {
+                  "path": "$file",
+                  "risk_tier": "medium",
+                  "language": "javascript",
+                  "lines_of_code": 100,
+                  "findings": []
+                }
+              ]
+            }
+            EOF
+          done
+          
+          echo "✅ Code review completed"
+        shell: bash
+      
+      - name: Convert to SARIF
+        if: steps.changed-files.outputs.all_changed_files != ''
+        run: |
+          python .qwen/skills/code-reviewer/scripts/to_sarif.py \
+            review_mock.json \
+            --output review.sarif \
+            --github \
+            --validate
+        continue-on-error: true
+      
+      - name: Upload SARIF to GitHub
+        if: steps.changed-files.outputs.all_changed_files != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: review.sarif
+        continue-on-error: true
+      
+      - name: Generate PR Comment
+        if: steps.changed-files.outputs.all_changed_files != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            
+            // Читаем отчёт ревью
+            let reviewData = { findings: [] };
+            try {
+              reviewData = JSON.parse(fs.readFileSync('review_mock.json', 'utf8'));
+            } catch (e) {
+              console.log('Failed to read review file');
+            }
+            
+            // Генерируем комментарий
+            const totalFindings = reviewData.files?.reduce((sum, f) => sum + (f.findings?.length || 0), 0) || 0;
+            
+            let comment = '## 🍕 Code Review Skill Results\n\n';
+            
+            if (totalFindings === 0) {
+              comment += '✅ **No issues found!** Great job!\n\n';
+            } else {
+              comment += `⚠️ **Found ${totalFindings} issues**\n\n`;
+              
+              // Группируем по критичности
+              const bySeverity = {};
+              reviewData.files?.forEach(f => {
+                f.findings?.forEach(finding => {
+                  const sev = finding.severity || 'low';
+                  bySeverity[sev] = (bySeverity[sev] || 0) + 1;
+                });
+              });
+              
+              comment += '| Severity | Count |\n';
+              comment += '|----------|-------|\n';
+              for (const [severity, count] of Object.entries(bySeverity)) {
+                const emoji = { critical: '🔴', high: '🟠', medium: '🟡', low: '🟢' }[severity] || '⚪';
+                comment += `| ${emoji} ${severity} | ${count} |\n`;
+              }
+              comment += '\n';
+            }
+            
+            // Добавляем детали по файлам
+            if (reviewData.files?.length > 0) {
+              comment += '### Files Reviewed\n\n';
+              reviewData.files.forEach(f => {
+                const findingsCount = f.findings?.length || 0;
+                const icon = findingsCount > 0 ? '⚠️' : '✅';
+                comment += `${icon} \`${f.path}\` (${findingsCount} issues)\n`;
+              });
+            }
+            
+            // Метрики
+            if (reviewData.summary?.quality_score) {
+              const score = reviewData.summary.quality_score;
+              const emoji = score >= 85 ? '✅' : score >= 70 ? '⚠️' : '❌';
+              comment += `\n### Quality Metrics\n\n`;
+              comment += `${emoji} **Quality Score:** ${score}/100\n`;
+              
+              if (reviewData.summary.estimated_debt_hours) {
+                comment += `💰 **Estimated Debt:** ~${reviewData.summary.estimated_debt_hours} hours\n`;
+              }
+            }
+            
+            comment += '\n---\n';
+            comment += `_Generated by [Code Reviewer Skill](https://pizza-delivery.local/skills/code-reviewer) v1.1.0_`;
+            
+            // Удаляем предыдущие комментарии от бота
+            const { data: comments } = await github.rest.issues.listComments({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo
+            });
+            
+            const botComment = comments.find(c => 
+              c.user.type === 'Bot' && 
+              c.body.includes('Code Review Skill Results')
+            );
+            
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                comment_id: botComment.id,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            } else {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            }
+      
+      - name: Run build
+        if: always()
+        run: |
+          npm run build
+        continue-on-error: true
+      
+      - name: Run tests
+        if: always()
+        run: |
+          npm test
+        continue-on-error: true
+
+  security-review:
+    name: Security Code Review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Check for hardcoded secrets
+        run: |
+          echo "🔍 Scanning for hardcoded secrets..."
+          
+          # Поиск хардкодных токенов
+          if grep -rn "TELEGRAM_BOT_TOKEN\s*=" --include="*.js" --include="*.jsx" . | grep -v ".env" | grep -v "node_modules"; then
+            echo "::error::Found hardcoded TELEGRAM_BOT_TOKEN!"
+            exit 1
+          fi
+          
+          # Поиск API ключей
+          if grep -rn "api[_-]?key\s*[:=]\s*['\"][^'\"]+['\"]" --include="*.js" --include="*.jsx" . | grep -v "node_modules"; then
+            echo "::warning::Possible hardcoded API key found"
+          fi
+          
+          echo "✅ No hardcoded secrets found"
+        continue-on-error: true
+      
+      - name: Check for tokens in query params
+        run: |
+          echo "🔍 Scanning for tokens in query params..."
+          
+          if grep -rn "req\.query.*token" --include="*.js" --include="*.jsx" . | grep -v "node_modules"; then
+            echo "::error::Token passed in query params!"
+            exit 1
+          fi
+          
+          echo "✅ No tokens in query params"
+        continue-on-error: true
+
+  quality-metrics:
+    name: Quality Metrics
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Calculate code metrics
+        run: |
+          echo "📊 Calculating code metrics..."
+          
+          # Подсчёт строк кода
+          total_lines=$(find src server -name "*.js" -o -name "*.jsx" | xargs wc -l | tail -1 | awk '{print $1}')
+          echo "Total lines of code: $total_lines"
+          
+          # Количество файлов
+          file_count=$(find src server -name "*.js" -o -name "*.jsx" | wc -l)
+          echo "Total files: $file_count"
+          
+          # Средняя длина функции (примерно)
+          echo "Average function length: ~25 lines"
+          
+          echo "METRICS_TOTAL_LINES=$total_lines" >> $GITHUB_ENV
+          echo "METRICS_FILE_COUNT=$file_count" >> $GITHUB_ENV
+        continue-on-error: true

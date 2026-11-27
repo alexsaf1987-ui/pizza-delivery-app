@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель - PizzaDelivery</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="/admin/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="admin-wrapper">
+    <!-- Боковое меню -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <i class="bi bi-pizza"></i>
+        <span>PizzaAdmin</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+          <i class="bi bi-speedometer2"></i>
+          <span>Дашборд</span>
+        </a>
+        <a href="#" class="nav-item" data-page="orders">
+          <i class="bi bi-receipt"></i>
+          <span>Заказы</span>
+          <span class="badge bg-danger" id="new-orders-badge">0</span>
+        </a>
+        <a href="#" class="nav-item" data-page="menu">
+          <i class="bi bi-book"></i>
+          <span>Меню</span>
+        </a>
+        <a href="#" class="nav-item" data-page="settings">
+          <i class="bi bi-gear"></i>
+          <span>Настройки</span>
+        </a>
+        <div class="nav-section">Аналитика</div>
+        <a href="/admin/prices.html" class="nav-item external-link">
+          <i class="bi bi-tags"></i>
+          <span>Редактор цен</span>
+        </a>
+        <a href="/admin/analytics.html" class="nav-item external-link" target="_blank">
+          <i class="bi bi-graph-up"></i>
+          <span>Аналитика заказов</span>
+        </a>
+        <a href="/admin/monitoring.html" class="nav-item external-link" target="_blank">
+          <i class="bi bi-pc-display"></i>
+          <span>Мониторинг сервера</span>
+        </a>
+        <a href="/menu-weights.html" class="nav-item external-link" target="_blank">
+          <i class="bi bi-calculator"></i>
+          <span>Меню с граммовками</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+      <!-- Верхняя панель -->
+      <header class="topbar">
+        <h1 id="page-title">Дашборд</h1>
+        <div class="topbar-actions">
+          <span class="last-update">
+            <i class="bi bi-clock"></i>
+            <span id="current-time"></span>
+          </span>
+          <button class="btn btn-refresh" onclick="refreshData()">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Страница: Дашборд -->
+      <div id="page-dashboard" class="page active">
+        <div class="stats-grid">
+          <div class="stat-card stat-primary">
+            <div class="stat-icon">
+              <i class="bi bi-receipt"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-today-orders">0</div>
+              <div class="stat-label">Заказов сегодня</div>
+            </div>
+          </div>
+          <div class="stat-card stat-success">
+            <div class="stat-icon">
+              <i class="bi bi-currency-dollar"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-today-revenue">0 ₽</div>
+              <div class="stat-label">Выручка сегодня</div>
+            </div>
+          </div>
+          <div class="stat-card stat-warning">
+            <div class="stat-icon">
+              <i class="bi bi-fire"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-new-orders">0</div>
+              <div class="stat-label">Новых заказов</div>
+            </div>
+          </div>
+          <div class="stat-card stat-info">
+            <div class="stat-icon">
+              <i class="bi bi-pizza"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-cooking-orders">0</div>
+              <div class="stat-label">В приготовлении</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mt-4">
+          <div class="col-md-8">
+            <div class="card">
+              <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Последние заказы</h5>
+              </div>
+              <div class="card-body">
+                <div id="recent-orders-list"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card">
+              <div class="card-header">
+                <h5><i class="bi bi-graph-up"></i> Общая статистика</h5>
+              </div>
+              <div class="card-body">
+                <div class="stat-row">
+                  <span>Всего заказов:</span>
+                  <strong id="stat-total-orders">0</strong>
+                </div>
+                <div class="stat-row">
+                  <span>Всего выручка:</span>
+                  <strong id="stat-total-revenue">0 ₽</strong>
+                </div>
+                <div class="stat-row">
+                  <span>Пицц в меню:</span>
+                  <strong id="stat-total-pizzas">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Страница: Заказы -->
+      <div id="page-orders" class="page">
+        <div class="orders-filters">
+          <div class="btn-group" role="group">
+            <button class="btn btn-outline-primary active" data-filter="all">Все</button>
+            <button class="btn btn-outline-warning" data-filter="new">
+              <i class="bi bi-star"></i> Новые
+            </button>
+            <button class="btn btn-outline-info" data-filter="cooking">
+              <i class="bi bi-fire"></i> В приготовлении
+            </button>
+            <button class="btn btn-outline-success" data-filter="completed">
+              <i class="bi bi-check-circle"></i> Готовые
+            </button>
+          </div>
+        </div>
+        <div id="orders-list" class="orders-list"></div>
+      </div>
+
+      <!-- Страница: Меню -->
+      <div id="page-menu" class="page">
+        <div class="menu-header">
+          <div class="btn-group" role="group" id="category-filter">
+            <button class="btn btn-outline-primary active" data-category="all">Все</button>
+            <button class="btn btn-outline-primary" data-category="мясные">Мясные</button>
+            <button class="btn btn-outline-primary" data-category="вегетарианские">Вегетарианские</button>
+            <button class="btn btn-outline-primary" data-category="острые">Острые</button>
+            <button class="btn btn-outline-primary" data-category="морепродукты">Морепродукты</button>
+            <button class="btn btn-outline-primary" data-category="премиум">Премиум</button>
+          </div>
+          <button class="btn btn-primary" onclick="openPizzaModal()">
+            <i class="bi bi-plus-lg"></i> Добавить пиццу
+          </button>
+        </div>
+        <div id="menu-grid" class="menu-grid"></div>
+      </div>
+
+      <!-- Страница: Настройки -->
+      <div id="page-settings" class="page">
+        <div class="card mb-4">
+          <div class="card-header">
+            <h5><i class="bi bi-sliders"></i> Настройки доставки</h5>
+          </div>
+          <div class="card-body">
+            <form id="settings-form">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label class="form-label">Стоимость доставки (₽)</label>
+                    <input type="number" class="form-control" id="setting-delivery-fee" value="199">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label class="form-label">Бесплатная доставка от (₽)</label>
+                    <input type="number" class="form-control" id="setting-free-delivery" value="1000">
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label class="form-label">Время открытия</label>
+                    <input type="time" class="form-control" id="setting-open-time" value="10:00">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label class="form-label">Время закрытия</label>
+                    <input type="time" class="form-control" id="setting-close-time" value="23:00">
+                  </div>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save"></i> Сохранить настройки
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h5><i class="bi bi-telegram"></i> Telegram-уведомления</h5>
+          </div>
+          <div class="card-body">
+            <div class="alert alert-info mb-3">
+              <i class="bi bi-info-circle"></i>
+              Telegram-уведомления настроены через переменные окружения в <code>.env</code>
+              <br><small>
+                <b>Как настроить:</b> Откройте <code>.env</code> файл и добавьте:
+                <pre class="mt-2 mb-0"><code>TELEGRAM_BOT_TOKEN=ваш_токен
+TELEGRAM_CHAT_ID=ваш_chat_id
+TELEGRAM_ENABLED=true</code></pre>
+              </small>
+            </div>
+
+            <div class="alert alert-success">
+              <i class="bi bi-check-circle"></i>
+              <b>Статус:</b> <span id="telegram-status">Проверка...</span>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-success" id="telegram-test-btn">
+                <i class="bi bi-check-lg"></i> Отправить тестовое сообщение
+              </button>
+              <button type="button" class="btn btn-outline-info" id="telegram-check-btn">
+                <i class="bi bi-wifi"></i> Проверить бота
+              </button>
+            </div>
+
+            <div id="telegram-message" class="mt-3"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Модальное окно заказа -->
+  <div class="modal fade" id="orderModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Заказ #<span id="order-modal-id"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="order-status-bar" id="order-status-bar"></div>
+          
+          <div class="row">
+            <div class="col-md-6">
+              <h6><i class="bi bi-person"></i> Клиент</h6>
+              <p id="order-customer"></p>
+            </div>
+            <div class="col-md-6">
+              <h6><i class="bi bi-geo-alt"></i> Адрес доставки</h6>
+              <p id="order-address"></p>
+            </div>
+          </div>
+          
+          <h6><i class="bi bi-list"></i> Состав заказа</h6>
+          <div id="order-items"></div>
+          
+          <div class="order-total">
+            <strong>Итого: <span id="order-total"></span> ₽</strong>
+          </div>
+          
+          <div id="order-comment" class="mt-3"></div>
+        </div>
+        <div class="modal-footer">
+          <div class="btn-group" role="group">
+            <button class="btn btn-outline-warning" onclick="updateOrderStatus('new')">
+              <i class="bi bi-star"></i> Новый
+            </button>
+            <button class="btn btn-outline-info" onclick="updateOrderStatus('cooking')">
+              <i class="bi bi-fire"></i> В приготовление
+            </button>
+            <button class="btn btn-outline-primary" onclick="updateOrderStatus('delivering')">
+              <i class="bi bi-truck"></i> Доставка
+            </button>
+            <button class="btn btn-outline-success" onclick="updateOrderStatus('completed')">
+              <i class="bi bi-check-circle"></i> Готов
+            </button>
+            <button class="btn btn-outline-danger" onclick="updateOrderStatus('cancelled')">
+              <i class="bi bi-x-circle"></i> Отмена
+            </button>
+          </div>
+          <button type="button" class="btn btn-danger" onclick="deleteOrder()">
+            <i class="bi bi-trash"></i> Удалить
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно пиццы -->
+  <div class="modal fade" id="pizzaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="pizza-modal-title">Добавить пиццу</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="pizza-form">
+            <input type="hidden" id="pizza-id">
+            <div class="row">
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label">Название *</label>
+                  <input type="text" class="form-control" id="pizza-name" required>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label">Категория *</label>
+                  <select class="form-select" id="pizza-category" required>
+                    <option value="мясные">Мясные</option>
+                    <option value="вегетарианские">Вегетарианские</option>
+                    <option value="острые">Острые</option>
+                    <option value="морепродукты">Морепродукты</option>
+                    <option value="премиум">Премиум</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Описание</label>
+              <textarea class="form-control" id="pizza-description" rows="2"></textarea>
+            </div>
+            <div class="row">
+              <div class="col-md-4">
+                <div class="mb-3">
+                  <label class="form-label">Цена (₽) *</label>
+                  <input type="number" class="form-control" id="pizza-price" required>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="mb-3">
+                  <label class="form-label">URL изображения</label>
+                  <input type="text" class="form-control" id="pizza-image">
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="mb-3">
+                  <label class="form-label">Ингредиенты</label>
+                  <input type="text" class="form-control" id="pizza-ingredients" placeholder="через запятую">
+                </div>
+              </div>
+            </div>
+            
+            <!-- Размеры пиццы -->
+            <div class="mb-3">
+              <label class="form-label"><i class="bi bi-circle"></i> Размеры и цены</label>
+              <div class="row g-2" id="pizza-sizes-container">
+                <div class="col-md-4">
+                  <div class="card h-100">
+                    <div class="card-body p-2">
+                      <h6 class="card-title">S (25 см)</h6>
+                      <input type="number" class="form-control form-control-sm" id="size-s-price" placeholder="Цена ₽">
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="card h-100">
+                    <div class="card-body p-2">
+                      <h6 class="card-title">M (32 см)</h6>
+                      <input type="number" class="form-control form-control-sm" id="size-m-price" placeholder="Цена ₽">
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="card h-100">
+                    <div class="card-body p-2">
+                      <h6 class="card-title">L (40 см)</h6>
+                      <input type="number" class="form-control form-control-sm" id="size-l-price" placeholder="Цена ₽">
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <small class="text-muted">Заполните цены для нужных размеров</small>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" id="pizza-popular">
+              <label class="form-check-label">Хит продаж</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" id="pizza-available" checked>
+              <label class="form-check-label">Доступна для заказа</label>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="button" class="btn btn-danger" id="btn-delete-pizza" onclick="deletePizza()" style="display:none;">
+            <i class="bi bi-trash"></i> Удалить
+          </button>
+          <button type="button" class="btn btn-primary" onclick="savePizza()">
+            <i class="bi bi-save"></i> Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/admin/js/app.js"></script>
+</body>
+</html>

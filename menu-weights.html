@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍕 Меню с граммовками</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      padding: 40px 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    h1 {
+      text-align: center;
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      color: #f39c12;
+    }
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 40px;
+    }
+    .pizzas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 30px;
+    }
+    .pizza-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .pizza-image {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+    }
+    .pizza-content { padding: 25px; }
+    .pizza-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .pizza-name {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: #f39c12;
+    }
+    .pizza-category {
+      background: rgba(255,255,255,0.1);
+      padding: 5px 12px;
+      border-radius: 15px;
+      font-size: 0.85em;
+      color: #aaa;
+    }
+    .pizza-description {
+      color: #ccc;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .sizes-container {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .size-card {
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+      padding: 15px;
+      border-left: 4px solid #e74c3c;
+    }
+    .size-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .size-name {
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    .size-price {
+      background: #e74c3c;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+    .size-diameter {
+      color: #888;
+      font-size: 0.9em;
+      margin-bottom: 10px;
+    }
+    .ingredients-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .ingredient-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9em;
+      padding: 5px 10px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 5px;
+    }
+    .ingredient-name { color: #ccc; }
+    .ingredient-weight { color: #27ae60; font-weight: bold; }
+    .total-weight {
+      text-align: right;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      color: #f39c12;
+      font-weight: bold;
+    }
+    .popular-badge {
+      background: #f39c12;
+      color: #000;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 0.8em;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🍕 Меню с граммовками</h1>
+    <p class="subtitle">Реальный вес ингредиентов для каждого размера</p>
+    <div class="pizzas-grid" id="pizzasGrid"></div>
+  </div>
+
+  <script>
+    // Оптовые цены на ингредиенты (руб/кг)
+    const INGREDIENT_PRICES = {
+      "тесто": 80,
+      "томатный соус": 120,
+      "томаты сан-марцано": 250,
+      "сливочный соус": 180,
+      "соус барбекю": 150,
+      "острый соус": 160,
+      "чесночный соус": 170,
+      "моцарелла": 450,
+      "пармезан": 850,
+      "горгонзола": 720,
+      "чеддер": 520,
+      "пепперони": 380,
+      "ветчина": 320,
+      "бекон": 350,
+      "куриное филе": 220,
+      "курица гриль": 250,
+      "чоризо": 420,
+      "креветки": 650,
+      "мидии": 480,
+      "кальмары": 520,
+      "шампиньоны": 120,
+      "вешенки": 100,
+      "базилик": 400,
+      "руккола": 350,
+      "красный лук": 80,
+      "лук": 60,
+      "болгарский перец": 150,
+      "помидоры": 180,
+      "оливки": 280,
+      "халапеньо": 320,
+      "оливковое масло": 450,
+      "трюфельное масло": 2500,
+      "яичный желток": 200,
+      "ананас": 140,
+      "травы": 500
+    };
+
+    const API_URL = 'http://localhost:3001/api/pizzas';
+
+    // Расчёт стоимости ингредиента
+    function calcIngredientCost(weightGrams, pricePerKg) {
+      return ((weightGrams / 1000) * pricePerKg).toFixed(2);
+    }
+
+    async function loadPizzas() {
+      try {
+        const response = await fetch(API_URL);
+        const pizzas = await response.json();
+        renderPizzas(pizzas);
+      } catch (error) {
+        console.error('Ошибка загрузки:', error);
+        document.getElementById('pizzasGrid').innerHTML =
+          '<p style="text-align:center;color:#e74c3c;">Ошибка загрузки меню. Убедитесь, что сервер запущен.</p>';
+      }
+    }
+
+    function renderPizzas(pizzas) {
+      const grid = document.getElementById('pizzasGrid');
+      grid.innerHTML = pizzas.map(pizza => `
+        <div class="pizza-card">
+          <img src="${pizza.image}" alt="${pizza.name}" class="pizza-image">
+          <div class="pizza-content">
+            <div class="pizza-header">
+              <span class="pizza-name">${pizza.name}</span>
+              <span class="pizza-category">${pizza.category}</span>
+            </div>
+            ${pizza.popular ? '<span class="popular-badge">🔥 Хит</span>' : ''}
+            <p class="pizza-description">${pizza.description}</p>
+            <div class="sizes-container">
+              ${pizza.sizes.map(size => {
+                const totalWeight = size.ingredients.reduce((sum, i) => sum + i.weight, 0);
+                const totalCost = size.ingredients.reduce((sum, i) => {
+                  const price = INGREDIENT_PRICES[i.name] || 0;
+                  return sum + parseFloat(calcIngredientCost(i.weight, price));
+                }, 0);
+                
+                return `
+                  <div class="size-card">
+                    <div class="size-header">
+                      <span class="size-name">${size.sizeName} ${size.size}</span>
+                      <span class="size-price">${size.price} ₽</span>
+                    </div>
+                    <div class="size-diameter">📏 ${size.diameter}</div>
+                    <div class="ingredients-list">
+                      ${size.ingredients.map(ing => {
+                        const pricePerKg = INGREDIENT_PRICES[ing.name] || 0;
+                        const cost = calcIngredientCost(ing.weight, pricePerKg);
+                        return `
+                          <div class="ingredient-item">
+                            <span class="ingredient-name">${ing.name}</span>
+                            <span class="ingredient-weight">${ing.weight}г → <strong style="color:#f39c12">${cost} ₽</strong></span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                    <div class="total-weight">
+                      ⚖️ Общий вес: ${totalWeight}г<br>
+                      💰 Себестоимость: <strong style="color:#27ae60; font-size:1.2em">${totalCost.toFixed(2)} ₽</strong>
+                      <br><small style="color:#888">Цена: ${size.price} ₽ | Наценка: ${((1 - totalCost/size.price)*100).toFixed(0)}%</small>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadPizzas();
+  </script>
+</body>
+</html>

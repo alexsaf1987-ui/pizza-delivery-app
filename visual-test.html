@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍕 Визуализация заказов пиццы</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+      color: #fff;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 {
+      text-align: center;
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 40px;
+    }
+    .start-btn {
+      display: block;
+      margin: 0 auto 40px;
+      padding: 20px 60px;
+      font-size: 1.5em;
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s;
+      box-shadow: 0 10px 30px rgba(231, 76, 60, 0.4);
+    }
+    .start-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(231, 76, 60, 0.5);
+    }
+    .start-btn:disabled {
+      background: #555;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .order-card {
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 25px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .order-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .order-card.active {
+      border-color: #e74c3c;
+      box-shadow: 0 0 30px rgba(231, 76, 60, 0.3);
+    }
+    .order-card.completed {
+      border-color: #27ae60;
+      box-shadow: 0 0 30px rgba(39, 174, 96, 0.3);
+    }
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .order-number {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: #f39c12;
+    }
+    .order-status {
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.9em;
+    }
+    .status-pending { background: #555; }
+    .status-process { background: #e74c3c; animation: pulse 1s infinite; }
+    .status-success { background: #27ae60; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .customer-name {
+      font-size: 1.2em;
+      margin-bottom: 10px;
+      color: #ecf0f1;
+    }
+    .order-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .detail-item {
+      background: rgba(0,0,0,0.2);
+      padding: 12px;
+      border-radius: 10px;
+    }
+    .detail-label {
+      font-size: 0.8em;
+      color: #888;
+      margin-bottom: 5px;
+    }
+    .detail-value {
+      font-size: 1.1em;
+      font-weight: bold;
+    }
+    .progress-bar {
+      height: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 15px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e74c3c, #f39c12);
+      width: 0%;
+      transition: width 0.3s;
+      border-radius: 4px;
+    }
+    .stats-panel {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 30px;
+      margin-top: 40px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .stats-panel.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .stat-card {
+      background: rgba(0,0,0,0.3);
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 2.5em;
+      font-weight: bold;
+      color: #f39c12;
+    }
+    .stat-label {
+      color: #888;
+      margin-top: 10px;
+    }
+    .pizza-icon {
+      font-size: 3em;
+      margin-bottom: 10px;
+    }
+    .steps {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .step {
+      flex: 1;
+      text-align: center;
+      padding: 15px;
+      position: relative;
+      color: #555;
+    }
+    .step.active {
+      color: #e74c3c;
+    }
+    .step.completed {
+      color: #27ae60;
+    }
+    .step-icon {
+      font-size: 2em;
+      display: block;
+      margin-bottom: 5px;
+    }
+    .step-line {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: #333;
+      z-index: -1;
+    }
+    .log-container {
+      background: #0a0a0a;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 20px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .log-entry {
+      margin-bottom: 5px;
+      opacity: 0;
+      animation: fadeIn 0.3s forwards;
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    .log-info { color: #3498db; }
+    .log-success { color: #27ae60; }
+    .log-error { color: #e74c3c; }
+    .log-process { color: #f39c12; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🍕 Визуализация Заказов</h1>
+    <p class="subtitle">Автоматическое оформление заказов пиццы через API</p>
+    
+    <button class="start-btn" id="startBtn" onclick="startTest()">
+      🚀 Начать тестирование
+    </button>
+
+    <div id="ordersContainer"></div>
+
+    <div class="stats-panel" id="statsPanel">
+      <h2 style="text-align: center; margin-bottom: 20px;">📊 Итоговая статистика</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="pizza-icon">📦</div>
+          <div class="stat-value" id="totalOrders">0</div>
+          <div class="stat-label">Всего заказов</div>
+        </div>
+        <div class="stat-card">
+          <div class="pizza-icon">💰</div>
+          <div class="stat-value" id="totalRevenue">0 ₽</div>
+          <div class="stat-label">Выручка</div>
+        </div>
+        <div class="stat-card">
+          <div class="pizza-icon">✅</div>
+          <div class="stat-value" id="completedOrders">0</div>
+          <div class="stat-label">Завершено</div>
+        </div>
+        <div class="stat-card">
+          <div class="pizza-icon">🆕</div>
+          <div class="stat-value" id="newOrders">0</div>
+          <div class="stat-label">Новых</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+
+    const customers = [
+      { name: 'Алексей Петров', phone: '+79011112233', address: 'ул. Ленина, д. 10, кв. 5' },
+      { name: 'Мария Иванова', phone: '+79022223344', address: 'пр. Мира, д. 25, кв. 12' },
+      { name: 'Дмитрий Сидоров', phone: '+79033334455', address: 'ул. Гагарина, д. 7, кв. 89' },
+      { name: 'Елена Козлова', phone: '+79044445566', address: 'ул. Пушкина, д. 15, кв. 42' },
+      { name: 'Андрей Новиков', phone: '+79055556677', address: 'ул. Чехова, д. 3, кв. 11' },
+      { name: 'Ольга Морозова', phone: '+79066667788', address: 'ул. Гоголя, д. 20, кв. 67' },
+      { name: 'Игорь Волков', phone: '+79077778899', address: 'ул. Лермонтова, д. 8, кв. 23' },
+      { name: 'Наталья Соколова', phone: '+79088889900', address: 'ул. Толстого, д. 12, кв. 56' },
+      { name: 'Сергей Лебедев', phone: '+79099990011', address: 'ул. Достоевского, д. 5, кв. 78' },
+      { name: 'Татьяна Егорова', phone: '+79100001122', address: 'ул. Тургенева, д. 18, кв. 34' },
+      { name: 'Павел Козлов', phone: '+79111112233', address: 'ул. Островского, д. 22, кв. 91' },
+      { name: 'Юлия Попова', phone: '+79122223344', address: 'ул. Грибоедова, д. 9, кв. 15' },
+      { name: 'Максим Васильев', phone: '+79133334455', address: 'ул. Маяковского, д. 14, кв. 48' },
+      { name: 'Анна Зайцева', phone: '+79144445566', address: 'ул. Некрасова, д. 6, кв. 27' },
+      { name: 'Николай Павлов', phone: '+79155556677', address: 'ул. Блока, д. 11, кв. 63' }
+    ];
+
+    const pizzas = [
+      { id: '1', name: 'Пепперони', price: 599 },
+      { id: '2', name: 'Маргарита', price: 499 },
+      { id: '3', name: 'Четыре сыра', price: 649 },
+      { id: '4', name: 'Гавайская', price: 549 },
+      { id: '5', name: 'Мясная', price: 699 },
+      { id: '6', name: 'Грибная', price: 529 },
+      { id: '7', name: 'Диабло', price: 629 },
+      { id: '8', name: 'Морская', price: 799 }
+    ];
+
+    const steps = [
+      { icon: '🌐', label: 'Открытие сайта' },
+      { icon: '🍕', label: 'Выбор пиццы' },
+      { icon: '🛒', label: 'Корзина' },
+      { icon: '📝', label: 'Данные' },
+      { icon: '✅', label: 'Заказ оформлен' }
+    ];
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function getRandomPizzas() {
+      const count = Math.floor(Math.random() * 3) + 1;
+      const items = [];
+      for (let i = 0; i < count; i++) {
+        const pizza = pizzas[Math.floor(Math.random() * pizzas.length)];
+        const qty = Math.floor(Math.random() * 2) + 1;
+        items.push({ ...pizza, quantity: qty });
+      }
+      return items;
+    }
+
+    function calculateTotal(items) {
+      return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    }
+
+    function createOrderCard(index, customer) {
+      const container = document.getElementById('ordersContainer');
+      const card = document.createElement('div');
+      card.className = 'order-card';
+      card.id = `order-${index}`;
+      card.innerHTML = `
+        <div class="order-header">
+          <span class="order-number">Заказ #${index + 1}</span>
+          <span class="order-status status-pending" id="status-${index}">Ожидание</span>
+        </div>
+        <div class="customer-name">👤 ${customer.name}</div>
+        <div class="steps">
+          ${steps.map((s, i) => `
+            <div class="step" id="step-${index}-${i}">
+              <span class="step-icon">${s.icon}</span>
+              <small>${s.label}</small>
+            </div>
+          `).join('')}
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-${index}"></div>
+        </div>
+        <div class="order-details" id="details-${index}" style="display: none;">
+        </div>
+        <div class="log-container" id="log-${index}"></div>
+      `;
+      container.appendChild(card);
+      setTimeout(() => card.classList.add('visible'), 100);
+    }
+
+    function addLog(orderIndex, message, type = 'info') {
+      const logContainer = document.getElementById(`log-${orderIndex}`);
+      const entry = document.createElement('div');
+      entry.className = `log-entry log-${type}`;
+      const time = new Date().toLocaleTimeString();
+      entry.textContent = `[${time}] ${message}`;
+      logContainer.appendChild(entry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    function updateStep(orderIndex, stepIndex, status) {
+      const step = document.getElementById(`step-${orderIndex}-${stepIndex}`);
+      step.classList.remove('active', 'completed');
+      if (status === 'active') step.classList.add('active');
+      if (status === 'completed') step.classList.add('completed');
+    }
+
+    function updateProgress(orderIndex, percent) {
+      document.getElementById(`progress-${orderIndex}`).style.width = percent + '%';
+    }
+
+    function updateStatus(orderIndex, status, text) {
+      const statusEl = document.getElementById(`status-${orderIndex}`);
+      statusEl.className = `order-status status-${status}`;
+      statusEl.textContent = text;
+    }
+
+    function showDetails(orderIndex, items, total) {
+      const detailsEl = document.getElementById(`details-${orderIndex}`);
+      detailsEl.style.display = 'grid';
+      detailsEl.innerHTML = `
+        <div class="detail-item">
+          <div class="detail-label">Заказано</div>
+          <div class="detail-value">${items.map(i => `${i.name} x${i.quantity}`).join(', ')}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Сумма</div>
+          <div class="detail-value">${total} ₽</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Телефон</div>
+          <div class="detail-value">${customers[orderIndex].phone}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Адрес</div>
+          <div class="detail-value">${customers[orderIndex].address}</div>
+        </div>
+      `;
+    }
+
+    async function createOrder(index) {
+      const customer = customers[index];
+      const items = getRandomPizzas();
+      const total = calculateTotal(items);
+
+      createOrderCard(index, customer);
+      const card = document.getElementById(`order-${index}`);
+
+      // Шаг 1: Открытие сайта
+      card.classList.add('active');
+      updateStep(index, 0, 'active');
+      updateProgress(index, 20);
+      addLog(index, 'Подключение к API...', 'process');
+      await sleep(800);
+      updateStep(index, 0, 'completed');
+      addLog(index, 'Сайт загружен', 'success');
+
+      // Шаг 2: Выбор пиццы
+      updateStep(index, 1, 'active');
+      updateProgress(index, 40);
+      addLog(index, `Выбрано пицц: ${items.length}`, 'info');
+      items.forEach(item => {
+        addLog(index, `  • ${item.name} x${item.quantity} — ${item.price * item.quantity} ₽`, 'info');
+      });
+      await sleep(600);
+      updateStep(index, 1, 'completed');
+
+      // Шаг 3: Корзина
+      updateStep(index, 2, 'active');
+      updateProgress(index, 60);
+      addLog(index, 'Добавление в корзину...', 'process');
+      await sleep(500);
+      updateStep(index, 2, 'completed');
+
+      // Шаг 4: Данные
+      updateStep(index, 3, 'active');
+      updateProgress(index, 80);
+      addLog(index, `Заполнение данных: ${customer.name}`, 'process');
+      await sleep(500);
+      updateStep(index, 3, 'completed');
+
+      // Шаг 5: Оформление через API
+      updateStep(index, 4, 'active');
+      updateProgress(index, 90);
+      addLog(index, 'Отправка заказа на сервер...', 'process');
+
+      const orderData = {
+        customer: {
+          name: customer.name,
+          phone: customer.phone,
+          address: customer.address
+        },
+        items: items.map(({ id, name, price, quantity }) => ({
+          id, name, price, quantity
+        })),
+        total,
+        paymentMethod: 'card',
+        comment: 'Тестовый заказ из визуализатора'
+      };
+
+      try {
+        const response = await fetch(`${API_URL}/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderData)
+        });
+
+        if (response.ok) {
+          updateProgress(index, 100);
+          updateStatus(index, 'success', '✅ Оформлен');
+          card.classList.remove('active');
+          card.classList.add('completed');
+          addLog(index, `Заказ успешно создан!`, 'success');
+          showDetails(index, items, total);
+          return total;
+        } else {
+          throw new Error('Ошибка сервера');
+        }
+      } catch (error) {
+        updateStatus(index, 'error', '❌ Ошибка');
+        addLog(index, `Ошибка: ${error.message}`, 'error');
+        return 0;
+      }
+    }
+
+    async function startTest() {
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('startBtn').textContent = '🔄 Тестирование...';
+
+      let totalRevenue = 0;
+      let completedCount = 0;
+
+      for (let i = 0; i < customers.length; i++) {
+        const revenue = await createOrder(i);
+        totalRevenue += revenue;
+        if (revenue > 0) completedCount++;
+        await sleep(400);
+      }
+
+      // Показываем статистику
+      await sleep(1000);
+      
+      const statsPanel = document.getElementById('statsPanel');
+      statsPanel.classList.add('visible');
+
+      // Анимация чисел
+      animateValue('totalOrders', 0, customers.length, 1000);
+      animateValue('totalRevenue', 0, totalRevenue, 1000, true);
+      animateValue('completedOrders', 0, completedCount, 1000);
+      animateValue('newOrders', 0, completedCount, 1000);
+
+      document.getElementById('startBtn').textContent = '✅ Готово!';
+      
+      // Открываем админ-панель в новой вкладке
+      setTimeout(() => {
+        window.open('http://localhost:3001/admin', '_blank');
+      }, 1500);
+    }
+
+    function animateValue(id, start, end, duration, isMoney = false) {
+      const el = document.getElementById(id);
+      const range = end - start;
+      const startTime = performance.now();
+
+      function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Easing function
+        const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+        const current = start + (range * easeOutQuart);
+
+        if (isMoney) {
+          el.textContent = Math.floor(current) + ' ₽';
+        } else {
+          el.textContent = Math.floor(current);
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        }
+      }
+      requestAnimationFrame(update);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 Аналитика заказов</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      padding: 20px;
+    }
+    .container { max-width: 1600px; margin: 0 auto; }
+    
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      border-radius: 15px;
+    }
+    .header h1 { color: #f39c12; }
+    .header-controls { display: flex; gap: 15px; align-items: center; }
+    .date-range {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .date-range input {
+      padding: 8px 12px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: #0f3460;
+      color: #fff;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    .btn-primary { background: #f39c12; color: #000; }
+    .btn-primary:hover { background: #e67e22; }
+    .btn-secondary { background: #34495e; color: #fff; }
+    .btn-secondary:hover { background: #2c3e50; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .kpi-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 25px;
+      border-radius: 15px;
+      border-left: 4px solid #f39c12;
+    }
+    .kpi-card.revenue { border-left-color: #27ae60; }
+    .kpi-card.orders { border-left-color: #3498db; }
+    .kpi-card.avg { border-left-color: #9b59b6; }
+    .kpi-card.profit { border-left-color: #e74c3c; }
+    
+    .kpi-label { color: #888; font-size: 0.9em; margin-bottom: 10px; }
+    .kpi-value { font-size: 2em; font-weight: bold; }
+    .kpi-sub { font-size: 0.85em; color: #27ae60; margin-top: 5px; }
+    .kpi-sub.negative { color: #e74c3c; }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .chart-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 25px;
+      border-radius: 15px;
+    }
+    .chart-card h3 { color: #f39c12; margin-bottom: 20px; }
+    .chart-container {
+      height: 300px;
+      position: relative;
+    }
+
+    /* Tables */
+    .table-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 25px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    .table-card h3 { color: #f39c12; margin-bottom: 20px; }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    th {
+      background: rgba(0,0,0,0.3);
+      color: #f39c12;
+      font-weight: 600;
+    }
+    tr:hover { background: rgba(255,255,255,0.05); }
+    
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+    .status-new { background: #3498db; }
+    .status-cooking { background: #f39c12; color: #000; }
+    .status-delivery { background: #9b59b6; }
+    .status-completed { background: #27ae60; }
+    .status-cancelled { background: #e74c3c; }
+
+    /* Progress bars */
+    .progress-bar {
+      background: rgba(0,0,0,0.3);
+      border-radius: 10px;
+      height: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f39c12, #e74c3c);
+      border-radius: 10px;
+      transition: width 0.5s;
+    }
+    .progress-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8em;
+      font-weight: bold;
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 50px;
+      color: #888;
+    }
+    .spinner {
+      border: 4px solid rgba(255,255,255,0.1);
+      border-top-color: #f39c12;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .header { flex-direction: column; gap: 15px; }
+      .date-range { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 Аналитика заказов</h1>
+      <div class="header-controls">
+        <div class="date-range">
+          <label>С:</label>
+          <input type="date" id="dateFrom">
+          <label>По:</label>
+          <input type="date" id="dateTo">
+          <button class="btn btn-primary" onclick="applyFilter()">Применить</button>
+          <button class="btn btn-secondary" onclick="resetFilter()">Сброс</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Загрузка данных...</p>
+    </div>
+
+    <div id="dashboard" style="display: none;">
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card orders">
+          <div class="kpi-label">📦 Всего заказов</div>
+          <div class="kpi-value" id="totalOrders">0</div>
+          <div class="kpi-sub" id="ordersTrend">+0% к прошлому периоду</div>
+        </div>
+        <div class="kpi-card revenue">
+          <div class="kpi-label">💰 Выручка</div>
+          <div class="kpi-value" id="totalRevenue">0 ₽</div>
+          <div class="kpi-sub" id="revenueTrend">+0% к прошлому периоду</div>
+        </div>
+        <div class="kpi-card profit">
+          <div class="kpi-label">📉 Себестоимость</div>
+          <div class="kpi-value" id="totalCost">0 ₽</div>
+          <div class="kpi-sub" id="costPercent">26% от выручки</div>
+        </div>
+        <div class="kpi-card avg">
+          <div class="kpi-label">📈 Средний чек</div>
+          <div class="kpi-value" id="avgCheck">0 ₽</div>
+          <div class="kpi-sub" id="avgTrend">+0% к прошлому периоду</div>
+        </div>
+        <div class="kpi-card profit" style="border-left-color: #27ae60;">
+          <div class="kpi-label">💵 Прибыль</div>
+          <div class="kpi-value" id="totalProfit">0 ₽</div>
+          <div class="kpi-sub" id="profitMargin">Маржа: 0%</div>
+        </div>
+        <div class="kpi-card" style="border-left-color: #f39c12;">
+          <div class="kpi-label">🍕 Пицц в меню</div>
+          <div class="kpi-value" id="totalPizzas">0</div>
+          <div class="kpi-sub" id="pizzasAvailable">0 доступно</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>📅 Заказы по дням</h3>
+          <div class="chart-container">
+            <canvas id="ordersChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>🍕 Популярные пиццы</h3>
+          <div class="chart-container">
+            <canvas id="popularPizzaChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>📊 Статусы заказов</h3>
+          <div class="chart-container">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>💰 Выручка по дням</h3>
+          <div class="chart-container">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card" style="grid-column: 1 / -1;">
+          <h3>💰 Себестоимость vs Выручка</h3>
+          <div class="chart-container">
+            <canvas id="profitabilityChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Pizzas Table -->
+      <div class="table-card">
+        <h3>🏆 Топ-10 пицц по продажам</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Пицца</th>
+              <th>Продано (шт)</th>
+              <th>Выручка</th>
+              <th>Доля</th>
+            </tr>
+          </thead>
+          <tbody id="topPizzasBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="table-card">
+        <h3>📋 Последние заказы</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Дата</th>
+              <th>Клиент</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody id="recentOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+    
+    // Цены на ингредиенты для расчёта себестоимости
+    const INGREDIENT_PRICES = {
+      "тесто": 80, "томатный соус": 120, "моцарелла": 450, "пепперони": 380,
+      "ветчина": 320, "бекон": 350, "куриное филе": 220, "шампиньоны": 120,
+      "пармезан": 850, "горгонзола": 720, "чеддер": 520, "ананас": 140,
+      "оливковое масло": 450, "базилик": 400, "томаты сан-марцано": 250,
+      "сливочный соус": 180, "вешенки": 100, "чоризо": 420, "халапеньо": 320,
+      "острый соус": 160, "креветки": 650, "мидии": 480, "кальмары": 520,
+      "чесночный соус": 170, "болгарский перец": 150, "помидоры": 180,
+      "оливки": 280, "лук": 60, "красный лук": 80, "соус барбекю": 150,
+      "курица гриль": 250, "трюфельное масло": 2500, "руккола": 350,
+      "яичный желток": 200, "травы": 500
+    };
+
+    // Получить цену товара (с обработкой разных форматов данных)
+    function getItemPrice(item) {
+      // Прямая цена
+      if (item.price) return item.price;
+      // Цена из выбранного размера
+      if (item.size && item.sizes) {
+        const sizeObj = item.sizes.find(s => s.size === item.size);
+        if (sizeObj && sizeObj.price) return sizeObj.price;
+      }
+      return 0;
+    }
+
+    // Рассчитать сумму заказа (с учётом разных форматов)
+    function getOrderTotal(order) {
+      if (order.total && order.total > 0) return order.total;
+      // Если total=0 или null, считаем по items
+      return order.items?.reduce((sum, item) => {
+        return sum + getItemPrice(item) * (item.quantity || 1);
+      }, 0) || 0;
+    }
+
+    // Рассчитать себестоимость заказа
+    function calculateOrderCost(order) {
+      let totalCost = 0;
+      order.items?.forEach(item => {
+        const qty = item.quantity || 1;
+        // Если есть sizes с ingredients, считаем по ним
+        if (item.sizes && item.size) {
+          const sizeObj = item.sizes.find(s => s.size === item.size);
+          if (sizeObj?.ingredients) {
+            sizeObj.ingredients.forEach(ing => {
+              const pricePerKg = INGREDIENT_PRICES[ing.name] || 0;
+              totalCost += (ing.weight / 1000) * pricePerKg * qty;
+            });
+          }
+        }
+        // Если нет деталей, используем среднюю себестоимость (26% от цены = маржа ~74%)
+        else {
+          const price = getItemPrice(item);
+          totalCost += price * 0.26 * qty;
+        }
+      });
+      return totalCost;
+    }
+
+    let ordersChart, popularPizzaChart, statusChart, revenueChart, profitabilityChart;
+
+    // Инициализация
+    document.addEventListener('DOMContentLoaded', async () => {
+      console.log('🔄 Загрузка аналитики...');
+      try {
+        // Сначала загружаем заказы чтобы определить диапазон дат
+        const response = await fetch(`${API_URL}/orders?limit=1000`);
+        const data = await response.json();
+        const orders = data.orders || [];
+
+        console.log('📦 Загружено заказов:', orders.length);
+        
+        // Находим минимальную и максимальную даты в заказах
+        if (orders.length > 0) {
+          const dates = orders.map(o => new Date(o.createdAt));
+          const minDate = new Date(Math.min(...dates));
+          const maxDate = new Date(Math.max(...dates));
+          
+          console.log('📅 Диапазон дат:', minDate.toISOString().split('T')[0], '—', maxDate.toISOString().split('T')[0]);
+          
+          // Устанавливаем диапазон от минимальной до максимальной даты
+          document.getElementById('dateFrom').value = minDate.toISOString().split('T')[0];
+          document.getElementById('dateTo').value = maxDate.toISOString().split('T')[0];
+        } else {
+          // Если заказов нет, ставим последние 30 дней от сегодня
+          const today = new Date();
+          const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+          document.getElementById('dateFrom').value = monthAgo.toISOString().split('T')[0];
+          document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+        }
+        
+        loadData();
+      } catch (error) {
+        console.error('❌ Ошибка инициализации:', error);
+        // Fallback: последние 30 дней
+        const today = new Date();
+        const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+        document.getElementById('dateFrom').value = monthAgo.toISOString().split('T')[0];
+        document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+        loadData();
+      }
+    });
+
+    async function loadData() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('dashboard').style.display = 'none';
+
+      try {
+        // Загружаем заказы и меню параллельно
+        const [ordersRes, pizzasRes] = await Promise.all([
+          fetch(`${API_URL}/orders?limit=1000`),
+          fetch(`${API_URL}/pizzas`)
+        ]);
+        
+        const ordersData = await ordersRes.json();
+        const orders = ordersData.orders || [];
+        const pizzas = await pizzasRes.json();
+
+        const dateFrom = new Date(document.getElementById('dateFrom').value);
+        const dateTo = new Date(document.getElementById('dateTo').value);
+        // Устанавливаем конец дня для dateTo (23:59:59.999)
+        dateTo.setHours(23, 59, 59, 999);
+
+        console.log('🔍 Фильтр дат:', dateFrom.toISOString(), '—', dateTo.toISOString());
+
+        const filteredOrders = orders.filter(order => {
+          const orderDate = new Date(order.createdAt);
+          return orderDate >= dateFrom && orderDate <= dateTo;
+        });
+
+        console.log('✅ Отфильтровано заказов:', filteredOrders.length, 'из', orders.length);
+
+        // Для расчёта выручки и графиков используем только completed заказы (как в /api/stats)
+        const completedOrders = filteredOrders.filter(o => o.status === 'completed');
+        const allCompletedOrders = orders.filter(o => o.status === 'completed');
+
+        calculateKPIs(filteredOrders, allCompletedOrders, pizzas);
+        renderCharts(completedOrders);
+        renderTopPizzas(completedOrders);
+        renderRecentOrders(filteredOrders);
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+      } catch (error) {
+        console.error('Ошибка загрузки:', error);
+        document.getElementById('loading').innerHTML =
+          '<p style="color:#e74c3c;">Ошибка загрузки данных. Убедитесь, что сервер запущен.</p>';
+      }
+    }
+
+    function calculateKPIs(orders, allCompletedOrders, pizzas) {
+      // Считаем только завершённые заказы для выручки (как в /api/stats)
+      const completedOrders = orders.filter(o => o.status === 'completed');
+      
+      const totalOrders = orders.length;
+      const totalRevenue = completedOrders.reduce((sum, o) => sum + getOrderTotal(o), 0);
+      const avgCheck = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+
+      // Расчёт прибыли через себестоимость
+      const totalCost = completedOrders.reduce((sum, o) => sum + calculateOrderCost(o), 0);
+      const totalProfit = totalRevenue - totalCost;
+      const profitMargin = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : 0;
+
+      // Сравнение с предыдущим периодом
+      const dateFrom = new Date(document.getElementById('dateFrom').value);
+      const dateTo = new Date(document.getElementById('dateTo').value);
+      const periodDays = Math.ceil((dateTo - dateFrom) / (1000 * 60 * 60 * 24));
+
+      const prevDateFrom = new Date(dateFrom.getTime() - periodDays * 24 * 60 * 60 * 1000);
+      const prevOrders = allCompletedOrders.filter(o => {
+        const d = new Date(o.createdAt);
+        return d >= prevDateFrom && d < dateFrom;
+      });
+
+      const prevRevenue = prevOrders.reduce((sum, o) => sum + getOrderTotal(o), 0);
+      const prevAvg = prevOrders.length > 0 ? prevRevenue / prevOrders.length : 0;
+
+      document.getElementById('totalOrders').textContent = totalOrders;
+      document.getElementById('totalRevenue').textContent = formatMoney(totalRevenue);
+      document.getElementById('totalCost').textContent = formatMoney(totalCost);
+      document.getElementById('avgCheck').textContent = formatMoney(avgCheck);
+      document.getElementById('totalProfit').textContent = formatMoney(totalProfit);
+      document.getElementById('profitMargin').textContent = `Маржа: ${profitMargin}%`;
+
+      const costPercent = totalRevenue > 0 ? ((totalCost / totalRevenue) * 100).toFixed(1) : 0;
+      document.getElementById('costPercent').textContent = `${costPercent}% от выручки`;
+
+      // Отображение количества пицц в меню
+      const availablePizzas = pizzas.filter(p => p.available).length;
+      document.getElementById('totalPizzas').textContent = pizzas.length;
+      document.getElementById('pizzasAvailable').textContent = `${availablePizzas} доступно`;
+
+      setTrend('ordersTrend', totalOrders, prevOrders.length);
+      setTrend('revenueTrend', totalRevenue, prevRevenue);
+      setTrend('avgTrend', avgCheck, prevAvg);
+    }
+
+    function setTrend(elementId, current, prev) {
+      const el = document.getElementById(elementId);
+      if (prev === 0) {
+        el.textContent = current > 0 ? '+100%' : '0%';
+        el.className = 'kpi-sub';
+        return;
+      }
+      const change = ((current - prev) / prev) * 100;
+      const sign = change >= 0 ? '+' : '';
+      el.textContent = `${sign}${change.toFixed(1)}% к прошлому периоду`;
+      el.className = change >= 0 ? 'kpi-sub' : 'kpi-sub negative';
+    }
+
+    function renderCharts(orders) {
+      // Заказы по дням
+      const ordersByDay = {};
+      const revenueByDay = {};
+      const costByDay = {};
+      
+      orders.forEach(order => {
+        const day = new Date(order.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+        ordersByDay[day] = (ordersByDay[day] || 0) + 1;
+        
+        const revenue = getOrderTotal(order);
+        const cost = calculateOrderCost(order);
+        const profit = revenue - cost;
+        
+        revenueByDay[day] = (revenueByDay[day] || 0) + revenue;
+        costByDay[day] = (costByDay[day] || 0) + cost;
+      });
+
+      const days = Object.keys(ordersByDay);
+      
+      // Расчёт рентабельности по дням
+      const profitabilityByDay = days.map(day => {
+        const revenue = revenueByDay[day] || 0;
+        const cost = costByDay[day] || 0;
+        return revenue > 0 ? ((revenue - cost) / revenue * 100) : 0;
+      });
+      
+      // Orders Chart
+      if (ordersChart) ordersChart.destroy();
+      ordersChart = new Chart(document.getElementById('ordersChart'), {
+        type: 'line',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Заказы',
+            data: days.map(d => ordersByDay[d]),
+            borderColor: '#3498db',
+            backgroundColor: 'rgba(52, 152, 219, 0.2)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Revenue Chart
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Выручка',
+            data: days.map(d => revenueByDay[d]),
+            backgroundColor: 'rgba(39, 174, 96, 0.7)',
+            borderColor: '#27ae60',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Popular Pizza Chart
+      const pizzaCount = {};
+      orders.forEach(order => {
+        order.items?.forEach(item => {
+          pizzaCount[item.name] = (pizzaCount[item.name] || 0) + (item.quantity || 1);
+        });
+      });
+      
+      const sortedPizzas = Object.entries(pizzaCount)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      if (popularPizzaChart) popularPizzaChart.destroy();
+      popularPizzaChart = new Chart(document.getElementById('popularPizzaChart'), {
+        type: 'doughnut',
+        data: {
+          labels: sortedPizzas.map(p => p[0]),
+          datasets: [{
+            data: sortedPizzas.map(p => p[1]),
+            backgroundColor: ['#e74c3c', '#f39c12', '#3498db', '#9b59b6', '#27ae60']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'right' } }
+        }
+      });
+
+      // Status Chart
+      const statusCount = {};
+      orders.forEach(order => {
+        statusCount[order.status] = (statusCount[order.status] || 0) + 1;
+      });
+
+      const statusLabels = {
+        'new': 'Новый', 'cooking': 'В приготовлении', 
+        'delivery': 'Доставка', 'completed': 'Готов', 'cancelled': 'Отменён'
+      };
+      const statusColors = {
+        'new': '#3498db', 'cooking': '#f39c12', 
+        'delivery': '#9b59b6', 'completed': '#27ae60', 'cancelled': '#e74c3c'
+      };
+
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(document.getElementById('statusChart'), {
+        type: 'pie',
+        data: {
+          labels: Object.keys(statusCount).map(s => statusLabels[s] || s),
+          datasets: [{
+            data: Object.values(statusCount),
+            backgroundColor: Object.keys(statusCount).map(s => statusColors[s] || '#888')
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'right' } }
+        }
+      });
+
+      // Profitability Chart - Себестоимость vs Выручка
+      if (profitabilityChart) profitabilityChart.destroy();
+      profitabilityChart = new Chart(document.getElementById('profitabilityChart'), {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [
+            {
+              label: 'Себестоимость',
+              data: days.map(d => costByDay[d] || 0),
+              backgroundColor: 'rgba(231, 76, 60, 0.8)',
+              borderColor: '#e74c3c',
+              borderWidth: 1
+            },
+            {
+              label: 'Выручка',
+              data: days.map(d => revenueByDay[d] || 0),
+              backgroundColor: 'rgba(39, 174, 96, 0.8)',
+              borderColor: '#27ae60',
+              borderWidth: 1
+            },
+            {
+              label: 'Прибыль',
+              data: days.map(d => (revenueByDay[d] || 0) - (costByDay[d] || 0)),
+              backgroundColor: 'rgba(243, 156, 18, 0.8)',
+              borderColor: '#f39c12',
+              borderWidth: 1
+            }
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(context.parsed.y);
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255,255,255,0.1)' },
+              ticks: {
+                callback: function(value) {
+                  return value.toLocaleString('ru-RU') + ' ₽';
+                }
+              }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Получить цену товара (с обработкой разных форматов данных)
+    function getItemPrice(item) {
+      // Прямая цена
+      if (item.price) return item.price;
+      // Цена из выбранного размера
+      if (item.size && item.sizes) {
+        const sizeObj = item.sizes.find(s => s.size === item.size);
+        if (sizeObj && sizeObj.price) return sizeObj.price;
+      }
+      return 0;
+    }
+
+    function renderTopPizzas(orders) {
+      const pizzaStats = {};
+      
+      orders.forEach(order => {
+        order.items?.forEach(item => {
+          if (!pizzaStats[item.name]) {
+            pizzaStats[item.name] = { count: 0, revenue: 0 };
+          }
+          const qty = item.quantity || 1;
+          const price = getItemPrice(item);
+          pizzaStats[item.name].count += qty;
+          pizzaStats[item.name].revenue += price * qty;
+        });
+      });
+
+      const total = Object.values(pizzaStats).reduce((sum, s) => sum + s.count, 0);
+      const sorted = Object.entries(pizzaStats)
+        .sort((a, b) => b[1].count - a[1].count)
+        .slice(0, 10);
+
+      const tbody = document.getElementById('topPizzasBody');
+      tbody.innerHTML = sorted.map(([name, stats], i) => {
+        const share = total > 0 ? ((stats.count / total) * 100).toFixed(1) : 0;
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${name}</td>
+            <td>${stats.count}</td>
+            <td>${formatMoney(stats.revenue)}</td>
+            <td>
+              <div class="progress-bar" style="width: 150px;">
+                <div class="progress-fill" style="width: ${share}%"></div>
+                <span class="progress-text">${share}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRecentOrders(orders) {
+      const sorted = [...orders].sort((a, b) => 
+        new Date(b.createdAt) - new Date(a.createdAt)
+      ).slice(0, 10);
+
+      const statusLabels = {
+        'new': 'Новый', 'cooking': 'В приготовлении', 
+        'delivery': 'Доставка', 'completed': 'Готов', 'cancelled': 'Отменён'
+      };
+      const statusClasses = {
+        'new': 'status-new', 'cooking': 'status-cooking', 
+        'delivery': 'status-delivery', 'completed': 'status-completed', 'cancelled': 'status-cancelled'
+      };
+
+      const tbody = document.getElementById('recentOrdersBody');
+      tbody.innerHTML = sorted.map(order => {
+        const date = new Date(order.createdAt).toLocaleString('ru-RU', {
+          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+        const orderTotal = getOrderTotal(order);
+        return `
+          <tr>
+            <td>#${order.id.slice(0, 8)}</td>
+            <td>${date}</td>
+            <td>${order.customer?.name || '—'}</td>
+            <td>${formatMoney(orderTotal)}</td>
+            <td><span class="status-badge ${statusClasses[order.status] || ''}">${statusLabels[order.status] || order.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function formatMoney(amount) {
+      return new Intl.NumberFormat('ru-RU', { 
+        style: 'currency', 
+        currency: 'RUB',
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    function applyFilter() {
+      loadData();
+    }
+
+    function resetFilter() {
+      const today = new Date();
+      const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+      document.getElementById('dateFrom').value = monthAgo.toISOString().split('T')[0];
+      document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+      loadData();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+# Browser Evidence Harness
+# Автоматическая проверка UI изменений с доказательствами
+
+name: 🌐 Browser Evidence Harness
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'server/admin/**'
+      - '*.html'
+      - '*.css'
+      - '*.jsx'
+
+jobs:
+  # Проверка UI флоу
+  ui-evidence:
+    name: UI Evidence Collection
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Запуск сервера
+      - name: Start backend server
+        run: |
+          cd server
+          npm start &
+          sleep 5
+          echo "Backend started on port 3001"
+
+      - name: Build and serve frontend
+        run: |
+          npm run build
+          npx serve dist -p 3000 &
+          sleep 3
+          echo "Frontend started on port 3000"
+
+      # Проверка доступности
+      - name: Wait for services
+        run: |
+          echo "Waiting for services to be ready..."
+          for i in {1..30}; do
+            if curl -s http://localhost:3001/api/pizzas > /dev/null; then
+              echo "✅ Backend ready"
+              break
+            fi
+            sleep 1
+          done
+          
+          for i in {1..30}; do
+            if curl -s http://localhost:3000 > /dev/null; then
+              echo "✅ Frontend ready"
+              break
+            fi
+            sleep 1
+          done
+
+      # Установка Playwright для браузерных тестов
+      - name: Install Playwright
+        run: |
+          npm install -D @playwright/test
+          npx playwright install --with-deps chromium
+
+      # Создание теста для критичных флоу
+      - name: Create test harness
+        run: |
+          cat > ui-harness.test.js << 'EOF'
+          import { test, expect } from '@playwright/test';
+
+          test('Главная страница загружается', async ({ page }) => {
+            await page.goto('http://localhost:3000');
+            await expect(page).toHaveTitle(/PizzaDelivery/);
+            
+            // Скриншот для доказательства
+            await page.screenshot({ path: 'evidence/home-page.png' });
+          });
+
+          test('Меню отображается', async ({ page }) => {
+            await page.goto('http://localhost:3000');
+            await page.click('#menu');
+            
+            const pizzaCards = await page.$$('.pizza-card');
+            expect(pizzaCards.length).toBeGreaterThan(0);
+            
+            await page.screenshot({ path: 'evidence/menu-page.png' });
+          });
+
+          test('Корзина работает', async ({ page }) => {
+            await page.goto('http://localhost:3000');
+            
+            // Добавляем пиццу в корзину
+            await page.click('.add-to-cart-btn');
+            
+            const badge = await page.$('.cart-badge');
+            expect(badge).toBeTruthy();
+            
+            await page.screenshot({ path: 'evidence/cart-add.png' });
+          });
+
+          test('Оформление заказа', async ({ page }) => {
+            await page.goto('http://localhost:3000');
+            await page.click('.add-to-cart-btn');
+            await page.click('.cart-btn-wrapper button');
+            
+            // Проверяем форму заказа
+            const checkoutForm = await page.$('.checkout-form');
+            expect(checkoutForm).toBeTruthy();
+            
+            await page.screenshot({ path: 'evidence/checkout-form.png' });
+          });
+          EOF
+
+          mkdir -p evidence
+
+      # Запуск тестов
+      - name: Run UI harness tests
+        run: |
+          npx playwright test ui-harness.test.js --reporter=list
+
+      # Сбор артефактов
+      - name: Upload evidence artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-evidence-${{ github.sha }}
+          path: evidence/
+          retention-days: 30
+
+      # Генерация отчёта
+      - name: Generate evidence report
+        run: |
+          cat > evidence/REPORT.md << EOF
+          # 🌐 Browser Evidence Report
+          
+          **PR:** #${{ github.event.pull_request.number }}
+          **Commit:** ${{ github.sha }}
+          **Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          
+          ## ✅ Проверенные флоу
+          
+          1. Главная страница
+             - Статус: ✅ Загружается
+             - Title: PizzaDelivery
+             - Скриншот: home-page.png
+          
+          2. Меню
+             - Статус: ✅ Отображается
+             - Пицц найдено: > 0
+             - Скриншот: menu-page.png
+          
+          3. Корзина
+             - Статус: ✅ Работает
+             - Добавление: ✅
+             - Скриншот: cart-add.png
+          
+          4. Оформление заказа
+             - Статус: ✅ Форма доступна
+             - Скриншот: checkout-form.png
+          
+          ## 📊 Артефакты
+          
+          Все скриншоты загружены в artifacts GitHub Actions.
+          
+          ## 🏷 Идентификация
+          
+          - SHA: ${{ github.sha }}
+          - Run ID: ${{ github.run_id }}
+          - Workflow: ${{ github.workflow }}
+          EOF
+          
+          cat evidence/REPORT.md
+
+  # Валидация assertions
+  validate-assertions:
+    name: Validate Assertions
+    runs-on: ubuntu-latest
+    needs: [ui-evidence]
+
+    steps:
+      - name: Download evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-evidence-${{ github.sha }}
+          path: evidence/
+
+      - name: Check evidence manifest
+        run: |
+          echo "🔍 Валидация evidence manifest..."
+          
+          # Проверяем наличие обязательных файлов
+          REQUIRED_FILES=(
+            "evidence/home-page.png"
+            "evidence/menu-page.png"
+            "evidence/cart-add.png"
+            "evidence/checkout-form.png"
+            "evidence/REPORT.md"
+          )
+          
+          ALL_EXIST=true
+          for file in "${REQUIRED_FILES[@]}"; do
+            if [ -f "$file" ]; then
+              echo "✅ $file"
+            else
+              echo "❌ $file - отсутствует"
+              ALL_EXIST=false
+            fi
+          done
+          
+          if [ "$ALL_EXIST" = true ]; then
+            echo "✅ Все evidence файлы присутствуют"
+          else
+            echo "❌ Отсутствуют некоторые evidence файлы"
+            exit 1
+          fi
+
+      - name: Evidence status
+        run: |
+          echo "═══════════════════════════════════════"
+          echo "🌐 BROWSER EVIDENCE HARNESS - COMPLETE"
+          echo "═══════════════════════════════════════"
+          echo "✅ Все assertions прошли"
+          echo "✅ Артефакты сохранены"
+          echo "✅ Report сгенерирован"

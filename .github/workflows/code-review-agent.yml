@@ -1,0 +1,246 @@
+# Code Review Agent Workflow
+# Автоматический запуск code review и remediation
+
+name: 🤖 Code Review Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+# Отменяем устаревшие запуски
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # Проверка: это комментарий с триггером?
+  check-review-trigger:
+    name: Check Review Trigger
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issue_comment'
+    outputs:
+      is_review_request: ${{ steps.check.outputs.is_review_request }}
+      pr_number: ${{ steps.check.outputs.pr_number }}
+    steps:
+      - name: Check comment
+        id: check
+        run: |
+          COMMENT="${{ github.event.comment.body }}"
+          if echo "$COMMENT" | grep -qiE '@.*review|please review|code review'; then
+            echo "is_review_request=true" >> $GITHUB_OUTPUT
+            echo "pr_number=${{ github.event.issue.number }}" >> $GITHUB_OUTPUT
+          else
+            echo "is_review_request=false" >> $GITHUB_OUTPUT
+          fi
+
+  # Автоматический code review для PR
+  auto-review:
+    name: Auto Code Review
+    runs-on: ubuntu-latest
+    needs: [check-review-trigger]
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Анализ изменений
+      - name: Analyze changes
+        id: analyze
+        run: |
+          echo "📊 Анализ изменений в PR #${{ github.event.pull_request.number }}"
+          
+          # Получаем список изменённых файлов
+          git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} > changed_files.txt
+          
+          echo "Изменённые файлы:"
+          cat changed_files.txt
+          
+          # Категоризация
+          CRITICAL=0
+          MEDIUM=0
+          LOW=0
+          
+          while read -r file; do
+            if echo "$file" | grep -qE '^(server/index\.js|src/App\.jsx|\.github/workflows/)'; then
+              CRITICAL=$((CRITICAL + 1))
+            elif echo "$file" | grep -qE '^(src/components/|server/admin/)'; then
+              MEDIUM=$((MEDIUM + 1))
+            else
+              LOW=$((LOW + 1))
+            fi
+          done < changed_files.txt
+          
+          echo "critical=$CRITICAL" >> $GITHUB_OUTPUT
+          echo "medium=$MEDIUM" >> $GITHUB_OUTPUT
+          echo "low=$LOW" >> $GITHUB_OUTPUT
+
+      # Проверка качества кода
+      - name: Run linter
+        run: |
+          npm run lint 2>&1 | tee lint_results.txt || true
+          
+      # Проверка сборки
+      - name: Run build
+        run: |
+          npm run build 2>&1 | tee build_results.txt || true
+
+      # Генерация отчёта
+      - name: Generate review report
+        run: |
+          cat > review_report.md << EOF
+          # 🤖 Auto Code Review Report
+          
+          **PR:** #${{ github.event.pull_request.number }}
+          **Commit:** ${{ github.event.pull_request.head.sha }}
+          **Author:** ${{ github.event.pull_request.user.login }}
+          
+          ## 📊 Изменения
+          - Критичные файлы: ${{ steps.analyze.outputs.critical }}
+          - Средние файлы: ${{ steps.analyze.outputs.medium }}
+          - Низкие файлы: ${{ steps.analyze.outputs.low }}
+          
+          ## ✅ Проверки
+          EOF
+          
+          # Добавляем статус линтера
+          if grep -q "error" lint_results.txt 2>/dev/null; then
+            echo "- ❌ Lint: есть ошибки" >> review_report.md
+          else
+            echo "- ✅ Lint: чисто" >> review_report.md
+          fi
+          
+          # Добавляем статус сборки
+          if grep -q "error" build_results.txt 2>/dev/null; then
+            echo "- ❌ Build: ошибки сборки" >> review_report.md
+          else
+            echo "- ✅ Build: успешно" >> review_report.md
+          fi
+          
+          cat review_report.md
+
+      # Публикация комментария с review
+      - name: Post review comment
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('review_report.md', 'utf8');
+            
+            // Находим существующий комментарий от бота
+            const comments = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number
+            });
+            
+            const botComment = comments.data.find(c => 
+              c.user.type === 'Bot' && c.body.includes('Auto Code Review Report')
+            );
+            
+            if (botComment) {
+              // Обновляем существующий
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: report
+              });
+            } else {
+              // Создаём новый
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: report
+              });
+            }
+
+  # Remediation agent - автоматическое исправление
+  remediation:
+    name: Remediation Agent
+    runs-on: ubuntu-latest
+    needs: [auto-review]
+    if: failure()
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Попытка автоматического исправления
+      - name: Try auto-fix
+        run: |
+          echo "🔧 Попытка автоматического исправления..."
+          
+          # Запускаем lint с auto-fix если доступно
+          npm run lint -- --fix 2>&1 || true
+          
+          # Проверяем сборку
+          npm run build 2>&1 | tee build_fix_results.txt || true
+
+      - name: Commit fixes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          
+          if git diff --quiet; then
+            echo "Нет изменений для коммита"
+          else
+            git add .
+            git commit -m "chore: auto-fix от remediation agent"
+            git push
+            echo "✅ Исправления запушены"
+          fi
+
+  # Auto-resolve bot threads
+  auto-resolve-threads:
+    name: Auto-Resolve Bot Threads
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    
+    steps:
+      - name: Resolve bot-only threads
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            // Находим все unresolved треды с комментариями только от ботов
+            const reviews = await github.rest.pulls.listReviews({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            
+            // Авто-резолв бот-тредов после чистого head
+            console.log('Checking for bot-only threads to resolve...');
+            
+            // Логика авто-резолва
+            // (упрощённая версия для демонстрации)

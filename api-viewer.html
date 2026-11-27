@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Viewer - PizzaDelivery</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a2e; color: #eee; padding: 20px; }
+    h1 { text-align: center; margin-bottom: 20px; color: #ff6b6b; }
+    .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab { padding: 10px 20px; background: #16213e; border: none; color: #eee; cursor: pointer; border-radius: 5px; font-size: 14px; transition: 0.3s; }
+    .tab:hover { background: #0f3460; }
+    .tab.active { background: #ff6b6b; }
+    .content { display: none; background: #16213e; padding: 20px; border-radius: 10px; max-width: 1200px; margin: 0 auto; }
+    .content.active { display: block; }
+    pre { background: #0f0f23; padding: 15px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word; }
+    code { color: #00ff88; font-family: 'Consolas', monospace; font-size: 13px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-card { background: #0f3460; padding: 20px; border-radius: 8px; text-align: center; }
+    .stat-card h3 { color: #ff6b6b; font-size: 28px; margin-bottom: 5px; }
+    .stat-card p { color: #aaa; font-size: 14px; }
+    .pizza-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+    .pizza-card { background: #0f3460; padding: 15px; border-radius: 8px; }
+    .pizza-card h4 { color: #ff6b6b; margin-bottom: 10px; }
+    .pizza-card img { width: 100%; height: 200px; object-fit: cover; border-radius: 5px; margin-bottom: 10px; }
+    .pizza-card p { font-size: 13px; color: #ccc; margin: 5px 0; }
+    .pizza-card .price { color: #00ff88; font-weight: bold; font-size: 18px; margin-top: 10px; }
+    .order-card { background: #0f3460; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+    .order-card h4 { color: #ff6b6b; margin-bottom: 10px; }
+    .order-card .status { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 12px; margin-bottom: 10px; }
+    .status-new { background: #e74c3c; }
+    .status-cooking { background: #f39c12; }
+    .status-delivering { background: #3498db; }
+    .status-completed { background: #27ae60; }
+    .status-cancelled { background: #95a5a6; }
+    .refresh-btn { display: block; margin: 20px auto; padding: 10px 30px; background: #ff6b6b; border: none; color: white; cursor: pointer; border-radius: 5px; font-size: 16px; }
+    .refresh-btn:hover { background: #ee5a5a; }
+  </style>
+</head>
+<body>
+  <h1>🍕 API Viewer - PizzaDelivery</h1>
+  
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('stats')">📊 Статистика</button>
+    <button class="tab" onclick="showTab('pizzas')">🍕 Меню</button>
+    <button class="tab" onclick="showTab('orders')">📋 Заказы</button>
+    <button class="tab" onclick="showTab('monitor')">🔍 Мониторинг</button>
+  </div>
+
+  <button class="refresh-btn" onclick="refreshData()">🔄 Обновить данные</button>
+
+  <div id="stats" class="content active">
+    <div class="stats" id="statsGrid"></div>
+    <pre><code id="statsJson"></code></pre>
+  </div>
+
+  <div id="pizzas" class="content">
+    <div class="pizza-grid" id="pizzaGrid"></div>
+    <pre><code id="pizzasJson"></code></pre>
+  </div>
+
+  <div id="orders" class="content">
+    <div id="ordersGrid"></div>
+    <pre><code id="ordersJson"></code></pre>
+  </div>
+
+  <div id="monitor" class="content">
+    <pre><code id="monitorJson"></code></pre>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3001/api';
+
+    function showTab(tabName) {
+      document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    async function refreshData() {
+      try {
+        // Статистика
+        const stats = await fetch(`${API_BASE}/stats`).then(r => r.json());
+        document.getElementById('statsGrid').innerHTML = `
+          <div class="stat-card"><h3>${stats.totalOrders}</h3><p>Всего заказов</p></div>
+          <div class="stat-card"><h3>${stats.todayOrders}</h3><p>Заказов сегодня</p></div>
+          <div class="stat-card"><h3>${stats.newOrders}</h3><p>Новых заказов</p></div>
+          <div class="stat-card"><h3>${stats.cookingOrders}</h3><p>В приготовлении</p></div>
+          <div class="stat-card"><h3>${(stats.totalRevenue/1000).toFixed(1)}K</h3><p>Выручка (₽)</p></div>
+          <div class="stat-card"><h3>${stats.totalPizzas}</h3><p>Пицц в меню</p></div>
+        `;
+        document.getElementById('statsJson').textContent = JSON.stringify(stats, null, 2);
+
+        // Меню
+        const pizzas = await fetch(`${API_BASE}/pizzas`).then(r => r.json());
+        document.getElementById('pizzaGrid').innerHTML = pizzas.map(p => `
+          <div class="pizza-card">
+            ${p.image ? `<img src="${p.image}" alt="${p.name}">` : ''}
+            <h4>${p.popular ? '🔥 ' : ''}${p.name}</h4>
+            <p>${p.description || 'Нет описания'}</p>
+            <p>Категория: ${p.category}</p>
+            <p>Доступна: ${p.available ? '✅' : '❌'}</p>
+            ${p.sizes ? p.sizes.map(s => `<p>${s.diameter} - ${s.price}₽</p>`).join('') : `<p class="price">${p.price}₽</p>`}
+          </div>
+        `).join('');
+        document.getElementById('pizzasJson').textContent = JSON.stringify(pizzas, null, 2);
+
+        // Заказы
+        const ordersData = await fetch(`${API_BASE}/orders?limit=20`).then(r => r.json());
+        const orders = ordersData.orders || [];
+        document.getElementById('ordersGrid').innerHTML = orders.map(o => `
+          <div class="order-card">
+            <h4>Заказ #${o.id.slice(0, 8)}</h4>
+            <span class="status status-${o.status}">${o.status}</span>
+            <p><strong>Клиент:</strong> ${o.customer.name} (${o.customer.phone})</p>
+            <p><strong>Адрес:</strong> ${o.customer.address || o.deliveryAddress}</p>
+            <p><strong>Состав:</strong> ${o.items.map(i => `${i.quantity}x ${i.name} (${i.size})`).join(', ')}</p>
+            <p><strong>Сумма:</strong> ${o.total}₽</p>
+            <p><strong>Оплата:</strong> ${o.paymentMethod === 'card' ? '💳 Карта' : '💵 Наличные'}</p>
+            <p><small>Создан: ${new Date(o.createdAt).toLocaleString('ru-RU')}</small></p>
+          </div>
+        `).join('');
+        document.getElementById('ordersJson').textContent = JSON.stringify(ordersData, null, 2);
+
+        // Мониторинг
+        const monitor = await fetch(`${API_BASE}/monitor`).then(r => r.json());
+        document.getElementById('monitorJson').textContent = JSON.stringify(monitor, null, 2);
+
+      } catch (error) {
+        alert('Ошибка загрузки данных: ' + error.message);
+      }
+    }
+
+    // Автозагрузка при старте
+    refreshData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "customer": {
+    "name": "Тест",
+    "phone": "+79991234567"
+  },
+  "items": [
+    {
+      "id": "1",
+      "name": "Пепперони",
+      "size": "M",
+      "sizeName": "Средняя",
+      "diameter": "32 см",
+      "price": 599,
+      "quantity": 1
+    }
+  ],
+  "total": 599,
+  "paymentMethod": "card",
+  "deliveryMethod": "delivery",
+  "deliveryAddress": "ул. Тестовая, д. 1"
+}

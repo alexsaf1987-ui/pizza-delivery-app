@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚙️ Редактор цен - PizzaDelivery</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      padding: 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      border-radius: 15px;
+    }
+    .header h1 { color: #f39c12; margin: 0; }
+    .btn-back {
+      background: #34495e;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-back:hover { background: #2c3e50; color: #fff; }
+    
+    .btn-save-all {
+      background: #27ae60;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-save-all:hover { background: #229954; }
+    
+    /* Таблица */
+    .table-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 25px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    .table-card h3 { color: #f39c12; margin-bottom: 20px; }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    th {
+      background: rgba(0,0,0,0.3);
+      color: #f39c12;
+      font-weight: 600;
+    }
+    tr:hover { background: rgba(255,255,255,0.05); }
+    
+    .price-input {
+      width: 80px;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid #34495e;
+      border-radius: 6px;
+      color: #fff;
+      text-align: center;
+      font-weight: bold;
+    }
+    .price-input:focus {
+      outline: none;
+      border-color: #f39c12;
+    }
+    
+    .btn-save-row {
+      background: #3498db;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+    .btn-save-row:hover { background: #2980b9; }
+    
+    .btn-save-row.saved {
+      background: #27ae60;
+    }
+    
+    /* Настройки */
+    .settings-card {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 25px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    .settings-card h3 { color: #f39c12; margin-bottom: 20px; }
+    
+    .setting-row {
+      display: grid;
+      grid-template-columns: 300px 1fr auto;
+      gap: 15px;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    
+    .setting-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+    .setting-label i { color: #f39c12; }
+    
+    .setting-input {
+      max-width: 300px;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid #34495e;
+      border-radius: 6px;
+      color: #fff;
+    }
+    .setting-input:focus {
+      outline: none;
+      border-color: #f39c12;
+    }
+    
+    .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .checkbox-wrapper input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+    
+    /* Уведомление */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #27ae60;
+      color: #fff;
+      padding: 15px 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 1000;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    @media (max-width: 768px) {
+      .setting-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .table-responsive {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚙️ Редактор цен и настроек</h1>
+      <div style="display: flex; gap: 10px;">
+        <a href="/admin/" class="btn-back">
+          <i class="bi bi-arrow-left"></i> В админку
+        </a>
+        <button class="btn-save-all" onclick="saveAllPrices()">
+          <i class="bi bi-save"></i> Сохранить все цены
+        </button>
+      </div>
+    </div>
+
+    <!-- Настройки -->
+    <div class="settings-card">
+      <h3>📞 Контакты и способы получения</h3>
+      
+      <div class="setting-row">
+        <div class="setting-label">
+          <i class="bi bi-telephone"></i>
+          <span>Телефон для связи</span>
+        </div>
+        <div>
+          <input type="text" class="setting-input" id="setting-phone" placeholder="+7 (999) 123-45-67">
+        </div>
+        <button class="btn-save-row" onclick="saveSetting('phone')">
+          <i class="bi bi-check-lg"></i> Сохранить
+        </button>
+      </div>
+      
+      <div class="setting-row">
+        <div class="setting-label">
+          <i class="bi bi-shop"></i>
+          <span>Самовывоз доступен</span>
+        </div>
+        <div class="checkbox-wrapper">
+          <input type="checkbox" id="setting-pickup" checked>
+          <span>Клиенты могут забирать заказы самостоятельно</span>
+        </div>
+        <button class="btn-save-row" onclick="saveSetting('pickup')">
+          <i class="bi bi-check-lg"></i> Сохранить
+        </button>
+      </div>
+      
+      <div class="setting-row">
+        <div class="setting-label">
+          <i class="bi bi-truck"></i>
+          <span>Доставка доступна</span>
+        </div>
+        <div class="checkbox-wrapper">
+          <input type="checkbox" id="setting-delivery" checked>
+          <span>Клиенты могут заказывать доставку</span>
+        </div>
+        <button class="btn-save-row" onclick="saveSetting('delivery')">
+          <i class="bi bi-check-lg"></i> Сохранить
+        </button>
+      </div>
+    </div>
+
+    <!-- Редактор цен -->
+    <div class="table-card">
+      <h3>🍕 Цены на пиццы</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Пицца</th>
+              <th>S (25 см)</th>
+              <th>M (32 см)</th>
+              <th>L (40 см)</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody id="pricesTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✅ Сохранено!</div>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+    let pizzas = [];
+
+    // Загрузка данных
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_URL}/pizzas`);
+        pizzas = await res.json();
+        renderPricesTable();
+        loadSettings();
+      } catch (error) {
+        console.error('Ошибка загрузки:', error);
+        alert('Не удалось загрузить данные. Убедитесь, что сервер запущен.');
+      }
+    }
+
+    // Отображение таблицы цен
+    function renderPricesTable() {
+      const tbody = document.getElementById('pricesTable');
+      tbody.innerHTML = pizzas.map((pizza, index) => {
+        const sizeS = pizza.sizes?.find(s => s.size === 'S');
+        const sizeM = pizza.sizes?.find(s => s.size === 'M');
+        const sizeL = pizza.sizes?.find(s => s.size === 'L');
+        
+        return `
+          <tr>
+            <td>
+              <strong>${pizza.name}</strong>
+              <small style="display:block;color:#888;">${pizza.category}</small>
+            </td>
+            <td>
+              <input type="number" class="price-input" 
+                id="pizza-${index}-s" 
+                value="${sizeS?.price || ''}" 
+                placeholder="0">
+            </td>
+            <td>
+              <input type="number" class="price-input" 
+                id="pizza-${index}-m" 
+                value="${sizeM?.price || ''}" 
+                placeholder="0">
+            </td>
+            <td>
+              <input type="number" class="price-input" 
+                id="pizza-${index}-l" 
+                value="${sizeL?.price || ''}" 
+                placeholder="0">
+            </td>
+            <td>
+              <button class="btn-save-row" onclick="savePizzaPrices(${index})">
+                <i class="bi bi-save"></i> Сохранить
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Загрузка настроек
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${API_URL}/settings`);
+        const settings = await res.json();
+        
+        document.getElementById('setting-phone').value = settings.phone || '+7 (999) 123-45-67';
+        document.getElementById('setting-pickup').checked = settings.pickup !== false;
+        document.getElementById('setting-delivery').checked = settings.delivery !== false;
+      } catch (error) {
+        console.error('Ошибка загрузки настроек:', error);
+      }
+    }
+
+    // Сохранение настройки
+    async function saveSetting(type) {
+      try {
+        let value;
+        if (type === 'phone') {
+          value = document.getElementById('setting-phone').value;
+        } else if (type === 'pickup') {
+          value = document.getElementById('setting-pickup').checked;
+        } else if (type === 'delivery') {
+          value = document.getElementById('setting-delivery').checked;
+        }
+        
+        const settings = {
+          [type]: value
+        };
+        
+        const res = await fetch(`${API_URL}/settings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(settings)
+        });
+        
+        if (res.ok) {
+          showToast();
+        }
+      } catch (error) {
+        console.error('Ошибка сохранения:', error);
+        alert('Ошибка при сохранении');
+      }
+    }
+
+    // Сохранение цен одной пиццы
+    async function savePizzaPrices(index) {
+      const pizza = pizzas[index];
+      const sizeS = parseInt(document.getElementById(`pizza-${index}-s`).value) || 0;
+      const sizeM = parseInt(document.getElementById(`pizza-${index}-m`).value) || 0;
+      const sizeL = parseInt(document.getElementById(`pizza-${index}-l`).value) || 0;
+      
+      // Формируем новые размеры
+      const sizes = [];
+      if (sizeS > 0) {
+        sizes.push({
+          size: 'S',
+          sizeName: 'Маленькая',
+          diameter: '25 см',
+          price: sizeS,
+          ingredients: pizza.sizes?.find(s => s.size === 'S')?.ingredients || []
+        });
+      }
+      if (sizeM > 0) {
+        sizes.push({
+          size: 'M',
+          sizeName: 'Средняя',
+          diameter: '32 см',
+          price: sizeM,
+          ingredients: pizza.sizes?.find(s => s.size === 'M')?.ingredients || []
+        });
+      }
+      if (sizeL > 0) {
+        sizes.push({
+          size: 'L',
+          sizeName: 'Большая',
+          diameter: '40 см',
+          price: sizeL,
+          ingredients: pizza.sizes?.find(s => s.size === 'L')?.ingredients || []
+        });
+      }
+
+      const updateData = { sizes: sizes.length > 0 ? sizes : undefined };
+      if (sizes.length > 0) {
+        updateData.price = sizes[0].price;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/pizzas/${pizza.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updateData)
+        });
+
+        if (res.ok) {
+          showToast();
+          // Анимация кнопки
+          const btn = document.getElementById(`pizza-${index}-s`).closest('tr').querySelector('.btn-save-row');
+          btn.classList.add('saved');
+          setTimeout(() => btn.classList.remove('saved'), 2000);
+          
+          // Обновляем данные из API
+          loadData();
+        }
+      } catch (error) {
+        console.error('Ошибка сохранения:', error);
+        alert('Ошибка при сохранении');
+      }
+    }
+
+    // Сохранение всех цен
+    async function saveAllPrices() {
+      let saved = 0;
+      let errors = 0;
+      
+      for (let i = 0; i < pizzas.length; i++) {
+        try {
+          await savePizzaPricesSilent(i);
+          saved++;
+        } catch (error) {
+          errors++;
+        }
+      }
+      
+      showToast(`Сохранено: ${saved} пицц${errors > 0 ? `, ошибок: ${errors}` : ''}`);
+    }
+
+    // Тихое сохранение (для массового)
+    async function savePizzaPricesSilent(index) {
+      const pizza = pizzas[index];
+      const sizeS = parseInt(document.getElementById(`pizza-${index}-s`).value) || 0;
+      const sizeM = parseInt(document.getElementById(`pizza-${index}-m`).value) || 0;
+      const sizeL = parseInt(document.getElementById(`pizza-${index}-l`).value) || 0;
+      
+      const sizes = [];
+      if (sizeS > 0) sizes.push({ size: 'S', sizeName: 'Маленькая', diameter: '25 см', price: sizeS, ingredients: [] });
+      if (sizeM > 0) sizes.push({ size: 'M', sizeName: 'Средняя', diameter: '32 см', price: sizeM, ingredients: [] });
+      if (sizeL > 0) sizes.push({ size: 'L', sizeName: 'Большая', diameter: '40 см', price: sizeL, ingredients: [] });
+      
+      const updateData = {};
+      if (sizes.length > 0) {
+        updateData.sizes = sizes;
+        updateData.price = sizes[0].price;
+      }
+      
+      await fetch(`${API_URL}/pizzas/${pizza.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updateData)
+      });
+    }
+
+    // Показ уведомления
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (message) toast.textContent = '✅ ' + message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // Инициализация
+    loadData();
+  </script>
+</body>
+</html>

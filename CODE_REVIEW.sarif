@@ -1,0 +1,465 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Code Reviewer Skill",
+          "version": "1.1.0",
+          "informationUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer",
+          "rules": [
+            {
+              "id": "SEC-001",
+              "name": "TelegramTokenInDatabase",
+              "shortDescription": {
+                "text": "Токен Telegram хранится в базе данных без шифрования"
+              },
+              "fullDescription": {
+                "text": "Токен бота Telegram хранится в открытом виде в JSON-файле базы данных. Это нарушает безопасность — любой с доступом к файлу может украсть токен."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/telegram-security.md#section-2",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "checklist": "telegram-security.md"
+              }
+            },
+            {
+              "id": "SEC-002",
+              "name": "MissingRateLimiting",
+              "shortDescription": {
+                "text": "Отсутствие rate limiting для API endpoints"
+              },
+              "fullDescription": {
+                "text": "Нет ограничения количества запросов. Злоумышленник может организовать DoS-атаку или brute-force атаку на API."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/express-middleware.md#section-4",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "checklist": "express-middleware.md"
+              }
+            },
+            {
+              "id": "ERR-001",
+              "name": "AsyncWithoutTryCatch",
+              "shortDescription": {
+                "text": "Async операции без try/catch с полным контекстом"
+              },
+              "fullDescription": {
+                "text": "Ошибка Telegram не логируется с контекстом заказа. Нет fallback механизма."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/nodejs-style-guide.md#section-3",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "error_handling",
+                "checklist": "nodejs-style-guide.md"
+              }
+            },
+            {
+              "id": "PERF-001",
+              "name": "NPlusOneQuery",
+              "shortDescription": {
+                "text": "N+1 проблема при загрузке заказов"
+              },
+              "fullDescription": {
+                "text": "При каждом запросе загружаются ВСЕ заказы, затем фильтруются в памяти. При росте базы данных это приведёт к замедлению."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/lowdb-patterns.md#section-2",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "performance",
+                "checklist": "lowdb-patterns.md"
+              }
+            },
+            {
+              "id": "REACT-001",
+              "name": "UseEffectWithoutCleanup",
+              "shortDescription": {
+                "text": "useEffect без cleanup"
+              },
+              "fullDescription": {
+                "text": "Если компонент размонтируется до завершения fetch, произойдёт утечка памяти и обновление состояния на размонтированном компоненте."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/react-style-guide.md#section-4",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "react",
+                "checklist": "react-style-guide.md"
+              }
+            },
+            {
+              "id": "SEC-003",
+              "name": "SensitiveDataInLocalStorage",
+              "shortDescription": {
+                "text": "localStorage для чувствительных данных"
+              },
+              "fullDescription": {
+                "text": "Корзина с данными заказов хранится в localStorage в открытом виде. XSS атака может украсть данные."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/security-checklist.md#section-5",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "security",
+                "checklist": "security-checklist.md"
+              }
+            },
+            {
+              "id": "EXPRESS-001",
+              "name": "WrongMiddlewareOrder",
+              "shortDescription": {
+                "text": "Неправильный порядок middleware"
+              },
+              "fullDescription": {
+                "text": "express.static для админ-панели может перехватывать API запросы если они совпадут с путями файлов."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/express-middleware.md#section-1",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "express",
+                "checklist": "express-middleware.md"
+              }
+            },
+            {
+              "id": "REACT-002",
+              "name": "LargeComponent",
+              "shortDescription": {
+                "text": "Большой компонент Cart без разделения"
+              },
+              "fullDescription": {
+                "text": "Компонент нарушает Single Responsibility Principle — содержит логику корзины, checkout форму, работу с API."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/react-style-guide.md#section-2",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "react",
+                "checklist": "react-style-guide.md"
+              }
+            },
+            {
+              "id": "LOWDB-001",
+              "name": "MissingErrorHandling",
+              "shortDescription": {
+                "text": "Отсутствие проверки ответа сервера в админке"
+              },
+              "fullDescription": {
+                "text": "Клиентский код не проверяет ответ сервера на ошибки валидации."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/lowdb-patterns.md#section-4",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "lowdb",
+                "checklist": "lowdb-patterns.md"
+              }
+            },
+            {
+              "id": "MON-001",
+              "name": "HardcodedDiskValues",
+              "shortDescription": {
+                "text": "Хардкод значений диска в monitor.js"
+              },
+              "fullDescription": {
+                "text": "Заглушка даёт неверные данные о дисковом пространстве."
+              },
+              "helpUri": "https://github.com/summerman/pizza-delivery/tree/main/.qwen/skills/code-reviewer/references/nodejs-style-guide.md#section-5",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "monitoring",
+                "checklist": "nodejs-style-guide.md"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "SEC-001",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Токен бота Telegram хранится в открытом виде в JSON-файле базы данных. Это нарушает безопасность — любой с доступом к файлу может украсть токен."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/index.js"
+                },
+                "region": {
+                  "startLine": 53,
+                  "endLine": 55,
+                  "snippet": {
+                    "text": "if (db.data.settings.telegramBotToken === undefined) db.data.settings.telegramBotToken = '';\nif (db.data.settings.telegramChatId === undefined) db.data.settings.telegramChatId = '';\nif (db.data.settings.telegramEnabled === undefined) db.data.settings.telegramEnabled = false;"
+                  }
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Использовать переменные окружения .env для чувствительных данных",
+            "risk": "Компрометация Telegram бота, спам, утечка данных заказов"
+          }
+        },
+        {
+          "ruleId": "SEC-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Нет ограничения количества запросов. Злоумышленник может организовать DoS-атаку или brute-force атаку на API."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/index.js"
+                },
+                "region": {
+                  "startLine": 24,
+                  "endLine": 29
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Добавить express-rate-limit middleware",
+            "risk": "Отказ в обслуживании, перебор данных заказов"
+          }
+        },
+        {
+          "ruleId": "ERR-001",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "Ошибка Telegram не логируется с контекстом заказа. Нет fallback механизма."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/index.js"
+                },
+                "region": {
+                  "startLine": 110,
+                  "endLine": 118
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Добавить логирование с контекстом и fallback механизм",
+            "risk": "Сложность отладки, потеря информации об ошибках"
+          }
+        },
+        {
+          "ruleId": "PERF-001",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "При каждом запросе загружаются ВСЕ заказы, затем фильтруются в памяти. При росте базы данных это приведёт к замедлению."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/index.js"
+                },
+                "region": {
+                  "startLine": 68,
+                  "endLine": 77
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Реализовать пагинацию и фильтрацию на уровне БД",
+            "risk": "Замедление при росте базы данных"
+          }
+        },
+        {
+          "ruleId": "REACT-001",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "Если компонент размонтируется до завершения fetch, произойдёт утечка памяти и обновление состояния на размонтированном компоненте."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/App.jsx"
+                },
+                "region": {
+                  "startLine": 18,
+                  "endLine": 25
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Добавить cleanup функцию и AbortController",
+            "risk": "Утечка памяти, обновление состояния на размонтированном компоненте"
+          }
+        },
+        {
+          "ruleId": "SEC-003",
+          "ruleIndex": 5,
+          "level": "warning",
+          "message": {
+            "text": "Корзина с данными заказов хранится в localStorage в открытом виде. XSS атака может украсть данные."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/App.jsx"
+                },
+                "region": {
+                  "startLine": 28,
+                  "endLine": 37
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Шифрование данных или использование HttpOnly cookies",
+            "risk": "XSS атака может украсть данные"
+          }
+        },
+        {
+          "ruleId": "EXPRESS-001",
+          "ruleIndex": 6,
+          "level": "warning",
+          "message": {
+            "text": "express.static для админ-панели может перехватывать API запросы если они совпадут с путями файлов."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/index.js"
+                },
+                "region": {
+                  "startLine": 24,
+                  "endLine": 29
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Разместить API routes перед static middleware",
+            "risk": "Конфликты маршрутов, непредсказуемое поведение"
+          }
+        },
+        {
+          "ruleId": "REACT-002",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "Компонент нарушает Single Responsibility Principle — содержит логику корзины, checkout форму, работу с API."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/components/Cart.jsx"
+                },
+                "region": {
+                  "startLine": 1,
+                  "endLine": 398
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Разделить на подкомпоненты и хуки",
+            "risk": "Сложность поддержки, тестирования, повторного использования"
+          }
+        },
+        {
+          "ruleId": "LOWDB-001",
+          "ruleIndex": 8,
+          "level": "warning",
+          "message": {
+            "text": "Клиентский код не проверяет ответ сервера на ошибки валидации."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/admin/js/app.js"
+                },
+                "region": {
+                  "startLine": 233,
+                  "endLine": 237
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Добавить обработку ошибок fetch с понятными сообщениями",
+            "risk": "Пользователь не видит ошибку, данные не сохраняются"
+          }
+        },
+        {
+          "ruleId": "MON-001",
+          "ruleIndex": 9,
+          "level": "warning",
+          "message": {
+            "text": "Заглушка даёт неверные данные о дисковом пространстве."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/monitor.js"
+                },
+                "region": {
+                  "startLine": 62,
+                  "endLine": 64
+                }
+              }
+            }
+          ],
+          "properties": {
+            "recommendation": "Реализовать получение данных через os или child_process",
+            "risk": "Невозможность мониторинга реального использования диска"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "endTimeUtc": "2026-03-11T00:00:00Z",
+          "toolConfigurationOverrides": {
+            "severity": "strict"
+          }
+        }
+      ],
+      "automationDetails": {
+        "id": "pizza-delivery/code-review/2026-03-11",
+        "guid": "code-review-2026-03-11-001"
+      }
+    }
+  ]
+}

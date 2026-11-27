@@ -1,0 +1,18 @@
+{
+  "customer": {
+    "name": "Иван",
+    "phone": "+79991234567"
+  },
+  "items": [
+    {
+      "id": "1",
+      "name": "Пепперони",
+      "price": 599,
+      "quantity": 2
+    }
+  ],
+  "total": 1198,
+  "paymentMethod": "card",
+  "deliveryMethod": "delivery",
+  "deliveryAddress": "ул. Пушкина, дом 10"
+}

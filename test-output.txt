@@ -1,0 +1,440 @@
+
+> pizza-delivery@1.0.0 test
+> vitest run
+
+[2m23:45:06[22m [33m[1m[vite][22m[39m [33mwarning: `esbuild` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `oxc` instead.[39m
+[2m23:45:06[22m [33m[1m[vite][22m[39m [33mwarning: `optimizeDeps.esbuildOptions` option was specified by "vite:react-babel" plugin. This option is deprecated, please use `optimizeDeps.rolldownOptions` instead.[39m
+[33mBoth esbuild and oxc options were set. oxc options will be used and esbuild options will be ignored.[39m The following esbuild options were set: `{ jsx: 'automatic', jsxImportSource: undefined }`
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90mC:/Users/SummerMan/pizza-delivery[39m
+
+ [32m✓[39m src/tests/pizzaData.test.js [2m([22m[2m14 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен рендерить футер с названием компании
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать адрес
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать номер телефона
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+ [32m✓[39m src/tests/Features.test.jsx [2m([22m[2m7 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m src/tests/Hero.test.jsx [2m([22m[2m5 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать email
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать время работы
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать ссылки на соцсети
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать раздел Меню в футере
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать раздел Компания в футере
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать раздел Контакты в футере
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать копирайт
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+ [32m✓[39m src/tests/PizzaCard.test.jsx [2m([22m[2m15 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать ссылку на политику конфиденциальности
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+[90mstderr[2m | src/tests/Footer.test.jsx[2m > [22m[2mFooter[2m > [22m[2mдолжен отображать ссылку на публичную оферту
+[22m[39mWarning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+
+ [32m✓[39m src/tests/Footer.test.jsx [2m([22m[2m13 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+ [32m✓[39m src/tests/Menu.test.jsx [2m([22m[2m12 tests[22m[2m)[22m[32m 213[2mms[22m[39m
+ [32m✓[39m src/tests/Header.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+[90mstderr[2m | src/tests/App.test.jsx[2m > [22m[2mApp Integration[2m > [22m[2mдолжен показывать состояние загрузки меню
+[22m[39mWarning: An update to Cart inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Cart (C:/Users/SummerMan/pizza-delivery/src/components/Cart.jsx:13:17)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to Cart inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Cart (C:/Users/SummerMan/pizza-delivery/src/components/Cart.jsx:13:17)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to Footer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Footer (C:/Users/SummerMan/pizza-delivery/src/components/Footer.jsx:8:62)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+
+[90mstderr[2m | src/tests/App.test.jsx[2m > [22m[2mApp Integration[2m > [22m[2mдолжен показывать состояние загрузки меню
+[22m[39mWarning: An update to Header inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Header (C:/Users/SummerMan/pizza-delivery/src/components/Header.jsx:13:19)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+Warning: An update to Cart inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at Cart (C:/Users/SummerMan/pizza-delivery/src/components/Cart.jsx:13:17)
+    at div
+    at App (C:/Users/SummerMan/pizza-delivery/src/App.jsx:24:60)
+
+[90mstderr[2m | src/tests/App.test.jsx[2m > [22m[2mApp Integration[2m > [22m[2mдолжен показывать ошибку при неудачной загрузке меню
+[22m[39mОшибка загрузки меню: Error: Ошибка сети
+    at C:/Users/SummerMan/pizza-delivery/src/tests/App.test.jsx:139:31
+    at Mock [90m(file:///C:/Users/SummerMan/pizza-delivery/[39mnode_modules/[4m@vitest/spy[24m/dist/index.js:332:34[90m)[39m
+    at C:/Users/SummerMan/pizza-delivery/src/App.jsx:25:5
+    at commitHookEffectListMount [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:23189:26[90m)[39m
+    at commitPassiveMountOnFiber [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:24970:11[90m)[39m
+    at commitPassiveMountEffects_complete [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:24930:9[90m)[39m
+    at commitPassiveMountEffects_begin [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:24917:7[90m)[39m
+    at commitPassiveMountEffects [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:24905:3[90m)[39m
+    at flushPassiveEffectsImpl [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:27078:3[90m)[39m
+    at flushPassiveEffects [90m(C:\Users\SummerMan\pizza-delivery\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom.development.js:27023:14[90m)[39m
+
+[90mstderr[2m | src/tests/App.test.jsx[2m > [22m[2mApp Integration[2m > [22m[2mдолжен показывать ошибку при ответе сервера с ошибкой
+[22m[39mОшибка загрузки меню: Error: Ошибка загрузки меню
+    at C:/Users/SummerMan/pizza-delivery/src/App.jsx:27:28
+
+(node:16876) TimeoutNaNWarning: NaN is not a number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32m✓[39m src/tests/Cart.test.jsx [2m([22m[2m12 tests[22m[2m)[22m[33m 302[2mms[22m[39m
+(node:10412) TimeoutNaNWarning: NaN is not a number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32m✓[39m src/tests/App.test.jsx [2m([22m[2m13 tests[22m[2m)[22m[33m 480[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[32m97 passed[39m[22m[90m (97)[39m
+[2m   Start at [22m 23:45:06
+[2m   Duration [22m 2.24s[2m (transform 619ms, setup 2.10s, import 1.53s, tests 1.36s, environment 8.97s)[22m
+

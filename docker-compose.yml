@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  pizza-api:
+    build: .
+    container_name: pizza-delivery
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./server/db.json:/app/server/db.json
+    environment:
+      - NODE_ENV=production
+    # Ограничения ресурсов (как на реальном VPS)
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'      # 1 ядро CPU
+          memory: 512M     # 512 MB RAM
+        reservations:
+          cpus: '0.5'      # Минимум 0.5 ядра
+          memory: 256M     # Минимум 256 MB RAM
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3001/api/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

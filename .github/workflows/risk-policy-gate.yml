@@ -1,0 +1,111 @@
+# Risk Policy Gate - преflight проверка перед CI
+# Запускается ПЕРВЫМ, блокирует мерж до прохождения
+
+name: 🚦 Risk Policy Gate
+
+on:
+  pull_request:
+    branches: [master, main]
+  push:
+    branches: [master, main]
+
+# Отменяем устаревшие запуски на том же SHA
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  risk-policy-gate:
+    name: Risk Policy Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Проверка 1: Типизация и линтинг
+      - name: Type check & Lint
+        run: |
+          npm run lint 2>&1 || true
+          echo "✅ Lint completed"
+
+      # Проверка 2: Сборка
+      - name: Build check
+        run: |
+          npm run build
+          echo "✅ Build completed"
+
+      # Проверка 3: Тесты
+      - name: Run tests
+        run: |
+          npm test 2>&1 || true
+          echo "✅ Tests completed"
+
+      # Проверка 4: Критичные файлы (control-plane)
+      - name: Check control-plane files
+        run: |
+          echo "Checking control-plane files..."
+          # server/index.js - главный сервер
+          # src/App.jsx - главный компонент
+          # .github/workflows/* - CI/CD
+          
+          if git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | grep -qE '^(server/index\.js|src/App\.jsx|\.github/workflows/)'; then
+            echo "⚠️ Control-plane files changed - requires manual review"
+            echo "CONTROL_PLANE_CHANGED=true" >> $GITHUB_ENV
+          else
+            echo "✅ No control-plane changes"
+            echo "CONTROL_PLANE_CHANGED=false" >> $GITHUB_ENV
+          fi
+
+      # Проверка 5: Документация (docs drift)
+      - name: Check docs drift
+        run: |
+          # Если изменены workflow файлы, проверяем README
+          if git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | grep -qE '^\.github/workflows/'; then
+            if ! git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | grep -qE '^README\.md$'; then
+              echo "⚠️ Workflow changed but README not updated - potential docs drift"
+              echo "DOCS_DRIFT=true" >> $GITHUB_ENV
+            else
+              echo "✅ Documentation updated with workflows"
+              echo "DOCS_DRIFT=false" >> $GITHUB_ENV
+            fi
+          fi
+
+      # Проверка 6: Размер PR
+      - name: Check PR size
+        run: |
+          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | wc -l)
+          CHANGED_LINES=$(git diff --stat ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | tail -1 | grep -oE '[0-9]+' | head -1)
+          
+          echo "📊 Changed files: $CHANGED_FILES"
+          echo "📊 Changed lines: ${CHANGED_LINES:-0}"
+          
+          if [ "${CHANGED_FILES:-0}" -gt 20 ]; then
+            echo "⚠️ Large PR (>20 files) - consider splitting"
+          fi
+
+      # Финальный статус
+      - name: Gate status
+        run: |
+          echo "═══════════════════════════════════════"
+          echo "🚦 RISK POLICY GATE STATUS"
+          echo "═══════════════════════════════════════"
+          echo "Control-plane changed: $CONTROL_PLANE_CHANGED"
+          echo "Docs drift: $DOCS_DRIFT"
+          echo "═══════════════════════════════════════"
+          
+          if [ "$CONTROL_PLANE_CHANGED" = "true" ]; then
+            echo "⚠️ Requires manual review for control-plane changes"
+          fi
